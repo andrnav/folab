@@ -554,10 +554,10 @@ const savePrefs: Handler = async (tx, u, p) => {
   const inP = (p.prefs ?? {}) as P;
   const time = (v: unknown, d: string) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
   const prefs = {
-    theme: ["violet", "ocean", "emerald"].includes(inP.theme) ? inP.theme : "violet",
-    mode: ["light", "dark", "auto"].includes(inP.mode) ? inP.mode : "light",
-    darkFrom: time(inP.darkFrom, "20:00"),
-    darkTo: time(inP.darkTo, "07:00"),
+    theme: ["violet", "ocean", "emerald"].includes(inP.theme) ? inP.theme : "emerald",
+    mode: ["light", "dark", "auto"].includes(inP.mode) ? inP.mode : "auto",
+    darkFrom: time(inP.darkFrom, "18:00"),
+    darkTo: time(inP.darkTo, "09:00"),
     view: inP.view === "table" ? "table" : "cards",
   };
   const set: P = { prefs };

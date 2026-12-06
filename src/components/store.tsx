@@ -39,7 +39,7 @@ type Ctx = {
 const AppCtx = createContext<Ctx>(null as never);
 export const useApp = () => useContext(AppCtx);
 
-export const DEFAULT_PREFS: Prefs = { theme: "violet", mode: "light", darkFrom: "20:00", darkTo: "07:00", view: "cards" };
+export const DEFAULT_PREFS: Prefs = { theme: "emerald", mode: "auto", darkFrom: "18:00", darkTo: "09:00", view: "cards" };
 
 function isDark(p: Prefs) {
   if (p.mode !== "auto") return p.mode === "dark";
