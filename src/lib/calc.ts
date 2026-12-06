@@ -1,12 +1,12 @@
 import type { Category, Item, Order, Snapshot } from "./types";
 
 export const SECTIONS = [
-  { key: "photo", label: "Foto medžiagos", emoji: "📸", href: "/s/photo", color: "#ec4899" },
+  { key: "photo", label: "Foto medžiagos", emoji: "🧻", href: "/s/photo", color: "#ec4899" },
   { key: "wide", label: "Plačiaformatė spauda", emoji: "🖨️", href: "/s/wide", color: "#0ea5e9" },
-  { key: "sublimation", label: "Sublimacija", emoji: "☕", href: "/s/sublimation", color: "#f97316" },
-  { key: "poremiai", label: "Poremiai", emoji: "🧩", href: "/s/poremiai", color: "#8b5cf6" },
-  { key: "framing", label: "Rėminimas", emoji: "🖼️", href: "/s/framing", color: "#a16207" },
-  { key: "walldecor", label: "Wall Decor", emoji: "🎨", href: "/s/walldecor", color: "#14b8a6" },
+  { key: "sublimation", label: "Sublimacija", emoji: "🫧", href: "/s/sublimation", color: "#f97316" },
+  { key: "poremiai", label: "Poremiai", emoji: "🔲", href: "/s/poremiai", color: "#8b5cf6" },
+  { key: "framing", label: "Rėminimas", emoji: "📐", href: "/s/framing", color: "#a16207" },
+  { key: "walldecor", label: "Wall Decor", emoji: "🖼️", href: "/s/walldecor", color: "#14b8a6" },
   { key: "other", label: "Kita", emoji: "📦", href: "/s/other", color: "#64748b" },
 ] as const;
 
