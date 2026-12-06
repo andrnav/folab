@@ -6,34 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/store";
 import { Emo, Empty, Skeleton } from "@/components/ui";
 import { ItemCard } from "@/components/ItemCard";
-import { fmt, isAdjustable, itemLabel, round, SECTIONS, statusOf } from "@/lib/calc";
+import { fmt, isAdjustable, itemLabel, SECTIONS, statusOf } from "@/lib/calc";
 import type { Item } from "@/lib/types";
 
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 function QrPanel({ item }: { item: Item }) {
-  const { idx, openModal, call, toast } = useApp();
+  const { idx, openModal } = useApp();
   if (!idx) return null;
   const st = statusOf(item, idx);
   const adjustable = isAdjustable(item, idx);
   const step = item.qrStep || 1;
-
-  const act = (sign: 1 | -1) => {
-    const next = round(item.qty + sign * step);
-    if (next < 0) return toast("Likutis negali būti neigiamas", "err");
-    const opId = uid();
-    openModal({
-      type: "confirm",
-      title: sign > 0 ? "Papildyti likutį?" : "Paimti iš likučio?",
-      text: `${itemLabel(item, idx)}: ${fmt(item.qty)} → ${fmt(next)} ${item.unit} (${sign > 0 ? "+" : "−"}${fmt(step)})`,
-      confirmLabel: sign > 0 ? "Papildyti" : "Paimti",
-      onConfirm: async () => {
-        const r = await call("adjust", { id: item.id, delta: sign * step, opId });
-        if (r.ok) toast(`Likutis atnaujintas: ${fmt(r.data?.qty ?? next)} ${item.unit}`);
-        else toast(r.error || "Nepavyko", "err");
-      },
-    });
-  };
 
   return (
     <div className={`panel p-5 ${st.critical ? "!border-[var(--crit-bd)]" : ""}`}>
@@ -49,10 +32,7 @@ function QrPanel({ item }: { item: Item }) {
       </div>
       {!item.qrEnabled && <p className="mt-3 text-sm text-muted">Šiai prekei QR funkcija išjungta – rodomas tik likutis. Pakeitimus galima daryti kortelėje žemiau.</p>}
       {item.qrEnabled && item.qrMode === "adjust" && adjustable && (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <button className="btn btn-green !py-4 !text-lg" onClick={() => act(1)}>➕ Papildyti {fmt(step)}</button>
-          <button className="btn btn-red !py-4 !text-lg" onClick={() => act(-1)}>➖ Paimti {fmt(step)}</button>
-        </div>
+        <p className="mt-3 text-sm text-muted">Nuskenavus QR kodą automatiškai nurašoma {fmt(step)} {item.unit}. Papildymas per QR kodą negalimas.</p>
       )}
       {item.qrEnabled && item.qrMode === "check" && adjustable && (
         <div className="mt-4"><button className="btn btn-soft" onClick={() => openModal({ type: "adjust", itemId: item.id })}>✏️ Pereiti į koregavimą</button></div>
@@ -70,38 +50,44 @@ export default function ItemPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const isQr = params.get("qr") === "1";
-    const scanId = params.get("scan");
     setFromQr(isQr);
     checkSync();
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    if (!isQr || !scanId || !snap || !idx) return;
-    const scanKey = `${id}:${scanId}`;
-    if (processedScans.current.has(scanKey)) return;
-    processedScans.current.add(scanKey);
+  useEffect(() => {
+    if (!snap || !idx) return;
 
-    const scannedItem = idx.byId.get(Number(id));
-    if (!scannedItem || !scannedItem.qrEnabled || scannedItem.qrMode !== "adjust") return;
-    if (!isAdjustable(scannedItem, idx)) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("qr") !== "1") return;
 
-    const step = scannedItem.qrStep || 1;
-    if (scannedItem.qty < step) {
-      toast("Nepakanka likučio automatiniam nurašymui", "err");
-      return;
+    const item = idx.byId.get(Number(id));
+    if (!item || !item.qrEnabled || item.qrMode !== "adjust" || !isAdjustable(item, idx)) return;
+
+    // QR lipdukas turi pastovų URL. Sukuriame vienkartinį nuskaitymo ID ir
+    // įrašome jį į URL, kad puslapio atnaujinimas nekartotų nurašymo.
+    let scanId = params.get("scan");
+    if (!scanId) {
+      scanId = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : uid();
+      params.set("scan", scanId);
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}?${params.toString()}`);
     }
 
+    if (processedScans.current.has(scanId)) return;
+    processedScans.current.add(scanId);
+
+    const step = Math.max(0.01, item.qrStep || 1);
     void (async () => {
-      const r = await call("adjust", {
-        id: scannedItem.id,
-        delta: -step,
-        opId: `qr-${scanId}`,
-      });
+      const r = await call("adjust", { id: item.id, delta: -step, opId: `qr-${scanId}` });
       if (r.ok) {
-        toast(`Nurašyta ${fmt(step)} ${scannedItem.unit}. Liko ${fmt(r.data?.qty ?? scannedItem.qty - step)} ${scannedItem.unit}`);
+        toast(`Nurašyta ${fmt(step)} ${item.unit}. Likutis: ${fmt(r.data?.qty ?? Math.max(0, item.qty - step))} ${item.unit}`);
+        await checkSync();
       } else {
         toast(r.error || "Nepavyko nurašyti likučio", "err");
       }
     })();
-  }, [id, snap, idx, checkSync, call, toast]);
+  }, [id, snap, idx, call, toast, checkSync]);
 
   if (!snap || !idx) return <div className="mx-auto max-w-xl space-y-4"><Skeleton className="h-40" /><Skeleton className="h-72" /></div>;
   const item = idx.byId.get(Number(id));
