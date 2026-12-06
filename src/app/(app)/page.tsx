@@ -263,7 +263,7 @@ export default function Overview() {
             <div className="rounded-2xl border border-white/30 bg-slate-950/15 px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_5px_16px_rgba(15,23,42,0.12)] backdrop-blur-sm">
               <div className="mb-1.5 flex items-center justify-between gap-1"><span className="text-lg">⚠️</span><span className="rounded-full border border-white/20 bg-white/15 px-1.5 py-0.5 text-[9px] font-bold">DĖMESIO</span></div>
               <div className="text-3xl font-extrabold tabular-nums"><RollingNumber value={criticalItems.length} /></div>
-              <div className="mt-1 text-[10px] font-bold uppercase leading-tight tracking-wide opacity-90">Žemi likučiai</div>
+              <div className="mt-1 text-[10px] font-bold uppercase leading-tight tracking-wide opacity-90">Neužsakyta</div>
             </div>
             <div className="rounded-2xl border border-white/30 bg-slate-950/15 px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_5px_16px_rgba(15,23,42,0.12)] backdrop-blur-sm">
               <div className="mb-1.5 flex items-center justify-between gap-1"><span className="text-lg">🚚</span><span className="rounded-full border border-white/20 bg-white/15 px-1.5 py-0.5 text-[9px] font-bold">TIEKIAMA</span></div>
@@ -350,7 +350,7 @@ export default function Overview() {
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <section className="panel min-w-0 p-4 sm:p-5">
           <h2 className="mb-3 flex items-center gap-2 text-base font-extrabold">
-            <span>⚠️</span> Žemi likučiai
+            <span>⚠️</span> Neužsakyta
             <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: "var(--crit-bg)", color: "var(--crit-fg)" }}>{criticalItems.length}</span>
           </h2>
           {criticalItems.length === 0 ? (
