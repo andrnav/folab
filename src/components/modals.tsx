@@ -460,7 +460,7 @@ function Row({ children }: { children: ReactNode }) {
 }
 
 function ItemFormModal({ itemId, categoryId, parentId, onClose }: { itemId?: number; categoryId?: number; parentId?: number; onClose: () => void }) {
-  const { idx, snap, call, toast } = useApp();
+  const { idx, snap, call, toast, openModal } = useApp();
   const existing = itemId ? idx?.byId.get(itemId) : undefined;
   const parent = existing?.parentId ? idx?.byId.get(existing.parentId) : parentId ? idx?.byId.get(parentId) : undefined;
   const editable = useMemo(() => (snap?.categories ?? []).filter((c) => !c.locked), [snap]);
@@ -475,7 +475,7 @@ function ItemFormModal({ itemId, categoryId, parentId, onClose }: { itemId?: num
     code: existing?.code ?? "",
     description: existing?.description ?? "",
     unit: existing?.unit ?? cat?.defaultUnit ?? "vnt.",
-    qty: "",
+    qty: existing?.kind === "offcut" ? String(existing.qty) : "",
     min: s(existing ? existing.minReserve : cat?.defaultMin ?? 0),
     notes: existing?.notes ?? "",
     supplierUrl: existing?.supplierUrl ?? "",
@@ -593,7 +593,7 @@ function ItemFormModal({ itemId, categoryId, parentId, onClose }: { itemId?: num
             <Field label="A kraštinė, cm"><Num value={f.a} onChange={(v) => set("a", v)} /></Field>
             <Field label="B kraštinė, cm"><Num value={f.b} onChange={(v) => set("b", v)} /></Field>
           </Row>
-          {!existing && <Field label="Kiekis (vnt.)"><Num value={f.qty} onChange={(v) => set("qty", v)} placeholder="1" /></Field>}
+          <Field label="Likutis (vnt.)"><Num value={f.qty} onChange={(v) => set("qty", v)} placeholder="1" /></Field>
           {Number(parseNum(f.a)) > 0 && Number(parseNum(f.b)) > 0 && <p className="text-sm text-muted">Vienos atraižos plotas: {fmt((parseNum(f.a) * parseNum(f.b)) / 10000, 3)} m²</p>}
         </div>
       );
@@ -705,6 +705,26 @@ function ItemFormModal({ itemId, categoryId, parentId, onClose }: { itemId?: num
       onClose={onClose}
       footer={
         <>
+          {existing?.kind === "offcut" && (
+            <button
+              className="btn btn-red mr-auto"
+              disabled={busy}
+              onClick={() => openModal({
+                type: "confirm",
+                title: "Ištrinti atraižą?",
+                text: `Atraižų grupė ${existing.name} (${fmt(existing.qty)} vnt.) bus ištrinta.`,
+                confirmLabel: "Ištrinti",
+                danger: true,
+                onConfirm: async () => {
+                  const result = await call("itemDelete", { id: existing.id });
+                  if (result.ok) toast("Atraiža ištrinta", "info");
+                  else toast(result.error || "Nepavyko ištrinti", "err");
+                },
+              })}
+            >
+              Ištrinti atraižą
+            </button>
+          )}
           <button className="btn btn-ghost" onClick={onClose}>Atšaukti</button>
           <button className="btn btn-primary" disabled={busy} onClick={submit}>{busy && <span className="spinner" />} Išsaugoti</button>
         </>

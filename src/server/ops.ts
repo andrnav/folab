@@ -223,6 +223,11 @@ const itemSave: Handler = async (tx, u, p) => {
       Object.assign(set, { name, code: str(p.code, 60), unit, categoryId });
     }
     if (qtyFromParams !== null) set.qty = qtyFromParams;
+    if (kind === "offcut") {
+      const nextQty = numOr(p.qty, existing.qty);
+      checkQty(nextQty, "whole");
+      set.qty = nextQty;
+    }
     await tx.update(items).set(set).where(eq(items.id, existing.id));
     if (categoryId !== existing.categoryId) await tx.update(items).set({ categoryId }).where(eq(items.parentId, existing.id));
     await recomputeParent(tx, existing.parentId);

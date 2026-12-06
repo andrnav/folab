@@ -471,8 +471,6 @@ function SheetsBlock({ item, offcuts }: { item: Item; offcuts: Item[] }) {
         <b>Pilna plokštė: {fmt(a)} × {fmt(b)} cm</b>
       </div>
       <div className="grid grid-cols-2 gap-2 text-sm">
-        <Stat k="Pilnos plokštės" v={`${fmt(item.qty)} vnt.`} />
-        <Stat k="Atraižos" v={`${fmt(offCount)} vnt.`} />
         <Stat k="Pilnų plokščių plotas" v={`${fmt(fullArea, 2)} m²`} />
         <Stat k="Bendras plotas" v={`${fmt(round(fullArea + offArea, 3), 2)} m²`} />
       </div>
@@ -488,33 +486,12 @@ function SheetsBlock({ item, offcuts }: { item: Item; offcuts: Item[] }) {
               </div>
               <span className="text-lg font-extrabold">{fmt(o.qty)}</span>
               <span className="text-xs text-muted">vnt.</span>
-              <button className="btn btn-soft btn-sm" onClick={() => openModal({ type: "adjust", itemId: o.id })}>±</button>
-              <button className="icon-btn" aria-label="Redaguoti" onClick={() => openModal({ type: "item", itemId: o.id })}><Ic name="edit" size={15} /></button>
-              <button
-                className="icon-btn danger"
-                aria-label="Pašalinti"
-                onClick={() =>
-                  openModal({
-                    type: "confirm",
-                    title: "Pašalinti atraižas?",
-                    text: `Grupė ${fmt(Number(o.params.a))}×${fmt(Number(o.params.b))} cm (${fmt(o.qty)} vnt.) bus pašalinta.`,
-                    confirmLabel: "Pašalinti",
-                    danger: true,
-                    onConfirm: async () => {
-                      const x = await call("itemDelete", { id: o.id });
-                      x.ok ? toast("Atraižos pašalintos", "info") : toast(x.error || "Nepavyko", "err");
-                    },
-                  })
-                }
-              >
-                <Ic name="trash" size={15} />
-              </button>
+              <button className="icon-btn" aria-label="Tvarkyti atraižą" title="Tvarkyti atraižą" onClick={() => openModal({ type: "item", itemId: o.id })}><Ic name="edit" size={15} /></button>
             </div>
           ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button className="btn btn-soft btn-sm" onClick={() => openModal({ type: "item", parentId: item.id })}><Ic name="plus" size={14} /> Atraižų grupė</button>
-          {offCount > 0 && <button className="btn btn-ghost btn-sm" onClick={() => openModal({ type: "offcutUse", itemId: item.id })}>✂️ Panaudota atraiža</button>}
+          <button className="btn btn-soft btn-sm" onClick={() => openModal({ type: "item", parentId: item.id })}><Ic name="plus" size={14} /> Pridėti atraižą</button>
         </div>
       </div>
     </div>
