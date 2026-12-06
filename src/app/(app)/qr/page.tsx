@@ -51,6 +51,11 @@ function Scanner({ onClose }: { onClose: () => void }) {
                 const u = new URL(code.data, window.location.origin);
                 if (u.origin === window.location.origin && u.pathname.startsWith("/item/")) {
                   done = true;
+                  // Kiekvienas nuskaitymas gauna unikalų identifikatorių,
+                  // kad puslapio perkrovimas neatliktų to paties nurašymo dar kartą.
+                  if (u.searchParams.get("qr") === "1") {
+                    u.searchParams.set("scan", `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+                  }
                   router.push(u.pathname + u.search);
                   onClose();
                   return;
