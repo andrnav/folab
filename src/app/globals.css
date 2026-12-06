@@ -329,7 +329,20 @@ html[data-mode="dark"] .btn-soft {
   background: linear-gradient(90deg, #f43f5e, #eab308);
 }
 .icard.s-both {
+  /* Kritinė ir jau užsakyta prekė: švelniai gelsvas fonas. */
+  --cbg: color-mix(in oklab, #facc15 13%, var(--surface));
+  --cbd: color-mix(in oklab, #eab308 58%, var(--line));
   box-shadow: 0 0 0 2px var(--ord-bd), 0 0 30px -4px var(--crit-glow);
+}
+
+/* Tamsioje temoje gelsvą būseną sustipriname, kad ji vizualiai nenusileistų kritinei raudonai. */
+html[data-mode="dark"] .icard.s-both {
+  --cbg: color-mix(in oklab, #eab308 27%, var(--surface));
+  --cbd: color-mix(in oklab, #eab308 78%, var(--line));
+  box-shadow:
+    0 0 0 2px var(--ord-bd),
+    0 0 24px -5px rgba(234, 179, 8, 0.62),
+    0 0 30px -4px var(--crit-glow);
 }
 .icard.s-unused {
   --cbg: var(--unused-bg);
