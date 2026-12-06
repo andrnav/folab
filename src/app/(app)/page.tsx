@@ -195,7 +195,9 @@ export default function Overview() {
   const userName = (id: number | null) => snap.users.find((u) => u.id === id)?.name ?? "—";
   const userEmoji = (id: number | null) => snap.users.find((u) => u.id === id)?.emoji ?? "👤";
   const orderedItems = alerts.ordered;
-  const criticalItems = alerts.critical;
+  // Apžvalgoje rodomos tik kritinės prekės, kurioms dar nėra aktyvaus užsakymo.
+  // Sandėlio kategorijų būsenos neliečiamos: ten prekė ir toliau lieka kritinė bei užsakyta.
+  const criticalItems = alerts.critical.filter((item) => !statusOf(item, idx).ordered);
   const recentLogs = [...snap.log]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 10);
