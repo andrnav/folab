@@ -45,6 +45,10 @@ export const TANK_COLORS: Record<string, { label: string; color: string }> = {
   black: { label: "Juoda", color: "#334155" },
   cyan: { label: "Žydra (Cyan)", color: "#06b6d4" },
   magenta: { label: "Purpurinė (Magenta)", color: "#d946ef" },
+  orange: { label: "Orange", color: "#f28c28" },
+  lightBlack: { label: "Light Black", color: "#92999e" },
+  lightMagenta: { label: "Light Magenta", color: "#f2c6d9" },
+  lightCyan: { label: "Light Cyan", color: "#bfeaf0" },
 };
 
 export function round(n: number, d = 3) {
