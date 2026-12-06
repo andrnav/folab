@@ -6,8 +6,122 @@ import { useEffect, useMemo } from "react";
 import { useApp } from "@/components/store";
 import { CardsSkeleton, Emo, Empty, Ic } from "@/components/ui";
 import { ItemCard, ItemTable } from "@/components/ItemCard";
-import { PHOTO_WIDTHS, SECTIONS, statusOf, SURFACES } from "@/lib/calc";
+import { fmt, isAdjustable, isOrderable, PHOTO_WIDTHS, SECTIONS, statusOf, SURFACES } from "@/lib/calc";
 import type { Category, Item } from "@/lib/types";
+
+
+function PoremiaiColumns({ items }: { items: Item[] }) {
+  const { idx, openModal, openOrder } = useApp();
+  if (!idx) return null;
+
+  const parsed = items.map((item) => {
+    const match = item.name.match(/(\d+(?:[.,]\d+)?)\s*[x×х]\s*(\d+(?:[.,]\d+)?)/i);
+    if (!match) return { item, shortSide: null as number | null, longSide: null as number | null };
+    const first = Number(match[1].replace(",", "."));
+    const second = Number(match[2].replace(",", "."));
+    return { item, shortSide: Math.min(first, second), longSide: Math.max(first, second) };
+  });
+
+  const shortSides = Array.from(
+    new Set(parsed.flatMap((entry) => entry.shortSide === null ? [] : [entry.shortSide]))
+  ).sort((a, b) => a - b);
+
+  const renderItem = (item: Item) => {
+    const status = statusOf(item, idx);
+    const adjustable = isAdjustable(item, idx);
+    const orderable = isOrderable(item, idx);
+    const cardState = status.unused ? "unused" : status.critical && status.ordered ? "both" : status.critical ? "critical" : status.ordered ? "ordered" : "normal";
+
+    return (
+      <article key={item.id} className={`icard s-${cardState} min-w-0`}>
+        <div className="p-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="min-w-0 flex-1 truncate text-xl font-extrabold leading-tight tracking-tight" title={item.name}>
+              {item.name.replace(/\\s*[x×х]\\s*/i, " × ")}
+            </span>
+            <Link
+              href={`/item/${item.id}`}
+              className="icon-btn !h-7 !w-7 !min-h-7 shrink-0"
+              title="Atidaryti prekę"
+              aria-label={`Atidaryti ${item.name}`}
+            >
+              <Ic name="external-link" size={14} />
+            </Link>
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-lg font-extrabold leading-tight tracking-tight tabular-nums">
+              {fmt(item.qty)} {item.unit}
+            </span>
+            {status.ordered && status.order?.qty != null && status.order.qty > 0 && (
+              <span className="text-lg font-extrabold leading-tight tracking-tight text-ord tabular-nums">
+                +{fmt(status.order.qty)}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-1 text-[11px] leading-tight">
+            {status.missing > 0 && !status.unused && (
+              <span className="font-bold text-crit">Trūksta {fmt(status.missing)} {item.unit}</span>
+            )}
+            <span className="text-muted">
+              {status.missing > 0 && !status.unused ? " · " : ""}
+              Min. rezervas: <b className="font-semibold">{fmt(item.minReserve)} {item.unit}</b>
+            </span>
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            {adjustable && (
+              <button type="button" className="btn btn-primary min-w-0 flex-1 !min-h-9 !px-2 !py-1.5"
+                onClick={() => openModal({ type: "adjust", itemId: item.id })}
+                title="Koreguoti likutį" aria-label={`Koreguoti ${item.name}`}>
+                ✏️
+              </button>
+            )}
+            {orderable && (
+              <button type="button" className={`btn min-w-0 flex-1 !min-h-9 !px-2 !py-1.5 ${status.ordered ? "btn-amber" : "btn-ghost"}`}
+                onClick={() => openOrder(item.id)}
+                title={status.ordered ? "Užsakyta" : "Užsakyti"} aria-label={`Užsakyti ${item.name}`}>
+                🛒
+              </button>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  const unparsed = parsed.filter((entry) => entry.shortSide === null || entry.longSide === null);
+
+  return (
+    <div className="space-y-5">
+      {shortSides.map((shortSide) => {
+        const rowItems = parsed
+          .filter((entry) => entry.shortSide === shortSide && entry.longSide !== null)
+          .sort((a, b) => (a.longSide ?? 0) - (b.longSide ?? 0));
+        return (
+          <section key={shortSide} className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="h-7 w-1 rounded-full bg-accent" />
+              <h3 className="text-base font-extrabold">{shortSide} cm kraštinė</h3>
+              <span className="text-xs text-muted">{rowItems.length} matm.</span>
+            </div>
+            <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {rowItems.map((entry) => renderItem(entry.item))}
+            </div>
+          </section>
+        );
+      })}
+      {unparsed.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-bold text-muted">Kiti porėmiai</h3>
+          <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {unparsed.map((entry) => renderItem(entry.item))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
 
 function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
   const { idx, isAdmin, openModal, prefs, savePrefs } = useApp();
@@ -52,6 +166,8 @@ function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
         <Empty emoji="🫥" title="Čia dar nėra prekių" text={isAdmin ? "Spauskite „+ Prekė“, kad pridėtumėte pirmą." : "Prekes prideda administratorius."} />
       ) : cat.displayType === "photo_paper" ? (
         view === "table" ? <ItemTable items={sorted.slice().sort(photoSort)} /> : <PhotoPaper items={items} />
+      ) : cat.section === "poremiai" ? (
+        <PoremiaiColumns items={sorted} />
       ) : compact || view === "table" ? (
         <ItemTable items={sorted} dense={compact} />
       ) : (
