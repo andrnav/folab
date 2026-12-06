@@ -51,11 +51,6 @@ function Scanner({ onClose }: { onClose: () => void }) {
                 const u = new URL(code.data, window.location.origin);
                 if (u.origin === window.location.origin && u.pathname.startsWith("/item/")) {
                   done = true;
-                  // Kiekvienas nuskaitymas gauna unikalų identifikatorių,
-                  // kad puslapio perkrovimas neatliktų to paties nurašymo dar kartą.
-                  if (u.searchParams.get("qr") === "1") {
-                    u.searchParams.set("scan", `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-                  }
                   router.push(u.pathname + u.search);
                   onClose();
                   return;
@@ -133,7 +128,7 @@ export default function QrPage() {
         <h1 className="text-3xl font-extrabold tracking-tight"><span className="hoverable"><Emo>📱</Emo></span> QR kodai</h1>
         <button className="btn btn-primary" onClick={() => setScan(true)}><Ic name="camera" size={16} /> Skenuoti kamera</button>
       </div>
-      <p className="text-sm text-muted">Nuskenavus QR telefono kamera atsidaro konkreti prekė (reikia prisijungti). Režimas „tikrinimas“ tik parodo likutį, „koregavimas“ leidžia papildyti / paimti nustatytą kiekį po patvirtinimo.</p>
+      <p className="text-sm text-muted">Nuskenavus QR telefono kamera atsidaro konkreti prekė (reikia prisijungti). Režimas „tikrinimas“ tik parodo likutį, o „koregavimas“ kiekvieno nuskaitymo metu automatiškai nurašo nustatytą kiekį.</p>
 
       <div className="panel flex flex-wrap items-center gap-3 p-3">
         <div className="relative min-w-[14rem] flex-1">
