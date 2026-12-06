@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/store";
 import { Emo, Empty, Skeleton } from "@/components/ui";
 import { ItemCard } from "@/components/ItemCard";
@@ -63,12 +63,45 @@ function QrPanel({ item }: { item: Item }) {
 
 export default function ItemPage() {
   const { id } = useParams<{ id: string }>();
-  const { snap, idx, checkSync } = useApp();
+  const { snap, idx, checkSync, call, toast } = useApp();
   const [fromQr, setFromQr] = useState(false);
+  const processedScans = useRef(new Set<string>());
+
   useEffect(() => {
-    setFromQr(new URLSearchParams(window.location.search).get("qr") === "1");
+    const params = new URLSearchParams(window.location.search);
+    const isQr = params.get("qr") === "1";
+    const scanId = params.get("scan");
+    setFromQr(isQr);
     checkSync();
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    if (!isQr || !scanId || !snap || !idx) return;
+    const scanKey = `${id}:${scanId}`;
+    if (processedScans.current.has(scanKey)) return;
+    processedScans.current.add(scanKey);
+
+    const scannedItem = idx.byId.get(Number(id));
+    if (!scannedItem || !scannedItem.qrEnabled || scannedItem.qrMode !== "adjust") return;
+    if (!isAdjustable(scannedItem, idx)) return;
+
+    const step = scannedItem.qrStep || 1;
+    if (scannedItem.qty < step) {
+      toast("Nepakanka likučio automatiniam nurašymui", "err");
+      return;
+    }
+
+    void (async () => {
+      const r = await call("adjust", {
+        id: scannedItem.id,
+        delta: -step,
+        opId: `qr-${scanId}`,
+      });
+      if (r.ok) {
+        toast(`Nurašyta ${fmt(step)} ${scannedItem.unit}. Liko ${fmt(r.data?.qty ?? scannedItem.qty - step)} ${scannedItem.unit}`);
+      } else {
+        toast(r.error || "Nepavyko nurašyti likučio", "err");
+      }
+    })();
+  }, [id, snap, idx, checkSync, call, toast]);
 
   if (!snap || !idx) return <div className="mx-auto max-w-xl space-y-4"><Skeleton className="h-40" /><Skeleton className="h-72" /></div>;
   const item = idx.byId.get(Number(id));
