@@ -8,18 +8,18 @@ import { Emo, Ic } from "./ui";
 import ModalHost from "./modals";
 import { listAlerts, SECTIONS, timeAgo } from "@/lib/calc";
 
-const NAV: { href: string; label: string; emoji: string; section?: string }[] = [
-  { href: "/", label: "Apžvalga", emoji: "🏠" },
-  { href: "/s/photo", label: "Foto medžiagos", emoji: "🧻", section: "photo" },
-  { href: "/s/wide", label: "Plačiaformatė spauda", emoji: "🖨️", section: "wide" },
-  { href: "/s/sublimation", label: "Sublimacija", emoji: "🫧", section: "sublimation" },
-  { href: "/s/poremiai", label: "Poremiai", emoji: "🔲", section: "poremiai" },
-  { href: "/s/framing", label: "Rėminimas", emoji: "📐", section: "framing" },
-  { href: "/s/walldecor", label: "Wall Decor", emoji: "🖼️", section: "walldecor" },
-  { href: "/s/other", label: "Kita", emoji: "📦", section: "other" },
-  { href: "/orders", label: "Užsakomos medžiagos", emoji: "🛒" },
-  { href: "/qr", label: "QR kodai", emoji: "📱" },
-  { href: "/settings", label: "Nustatymai", emoji: "⚙️" },
+const NAV: { href: string; label: string; emoji: string; section?: string; group: string }[] = [
+  { href: "/", label: "Apžvalga", emoji: "🏠", group: "Apžvalga" },
+  { href: "/s/photo", label: "Foto medžiagos", emoji: "🧻", section: "photo", group: "Sandėlio kategorijos" },
+  { href: "/s/wide", label: "Plačiaformatė spauda", emoji: "🖨️", section: "wide", group: "Sandėlio kategorijos" },
+  { href: "/s/sublimation", label: "Sublimacija", emoji: "🫧", section: "sublimation", group: "Sandėlio kategorijos" },
+  { href: "/s/poremiai", label: "Poremiai", emoji: "🔲", section: "poremiai", group: "Sandėlio kategorijos" },
+  { href: "/s/framing", label: "Rėminimas", emoji: "📐", section: "framing", group: "Sandėlio kategorijos" },
+  { href: "/s/walldecor", label: "Wall Decor", emoji: "🖼️", section: "walldecor", group: "Sandėlio kategorijos" },
+  { href: "/s/other", label: "Kita", emoji: "📦", section: "other", group: "Sandėlio kategorijos" },
+  { href: "/orders", label: "Užsakomos medžiagos", emoji: "🛒", group: "Valdymas" },
+  { href: "/qr", label: "QR kodai", emoji: "📱", group: "Valdymas" },
+  { href: "/settings", label: "Nustatymai", emoji: "⚙️", group: "Valdymas" },
 ];
 void SECTIONS;
 
@@ -49,17 +49,26 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav className="flex flex-col gap-1">
-      {NAV.map((n) => {
+      {NAV.map((n, index) => {
         const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
         const c = n.section ? counts.m[n.section] : n.href === "/orders" ? counts.orders : 0;
+        const showGroup = index === 0 || NAV[index - 1].group !== n.group;
         return (
-          <Link key={n.href} href={n.href} className={`navlink hoverable ${active ? "active" : ""}`}>
-            <span className="w-6 text-center text-xl"><Emo>{n.emoji}</Emo></span>
-            <span className="flex-1 truncate">{n.label}</span>
-            {c > 0 && (
-              <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold ${n.href === "/orders" ? "bg-amber-400 text-amber-950" : "bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.7)]"}`}>{c}</span>
+          <div key={n.href} className="flex flex-col gap-1">
+            {showGroup && (
+              <div className={`flex items-center gap-2 px-3 ${index === 0 ? "mb-1" : "mb-1 mt-4"}`}>
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{n.group}</span>
+                {index > 0 && <span className="h-px flex-1 bg-line" />}
+              </div>
             )}
-          </Link>
+            <Link href={n.href} className={`navlink hoverable ${active ? "active" : ""}`}>
+              <span className="w-6 text-center text-xl"><Emo>{n.emoji}</Emo></span>
+              <span className="flex-1 truncate">{n.label}</span>
+              {c > 0 && (
+                <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold ${n.href === "/orders" ? "bg-amber-400 text-amber-950" : "bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.7)]"}`}>{c}</span>
+              )}
+            </Link>
+          </div>
         );
       })}
     </nav>
