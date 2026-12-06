@@ -129,8 +129,11 @@ function LabTimeline({ progress, open }: { progress: number; open: boolean }) {
   const percent = Math.round(progress * 100);
 
   return (
-    <div className="mt-3">
-      <div className="relative h-11" aria-label={`Praėjo ${percent}% ${open ? "darbo" : "poilsio"} laiko`}>
+    <div className="mt-3 flex items-center gap-2.5">
+      <span className="shrink-0 text-xl" aria-hidden="true">
+        {open ? "🧑‍💻" : "🏠"}
+      </span>
+      <div className="relative h-11 min-w-0 flex-1" aria-label={`Praėjo ${percent}% ${open ? "darbo" : "poilsio"} laiko`}>
         <div className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 overflow-hidden rounded-full border border-white/15 bg-black/20 shadow-inner">
           <div
             className="absolute inset-y-0 left-0 rounded-full"
@@ -142,22 +145,22 @@ function LabTimeline({ progress, open }: { progress: number; open: boolean }) {
               transition: "width 2.2s cubic-bezier(.2,.75,.25,1)",
             }}
           />
-          <div className="pointer-events-none absolute inset-0 flex items-center px-3 text-[9px] font-bold uppercase tracking-wider text-white/55">
-            <span>{open ? "Darbo diena" : "Poilsis"}</span>
-          </div>
         </div>
         <div
           className="absolute top-1/2 z-10 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-300/45 blur-lg animate-pulse"
-          style={{ left: `clamp(24px, ${shownProgress * 100}%, calc(100% - 24px))`, transition: "left 2.2s cubic-bezier(.2,.75,.25,1)" }}
+          style={{ left: `clamp(18px, ${shownProgress * 100}%, calc(100% - 18px))`, transition: "left 2.2s cubic-bezier(.2,.75,.25,1)" }}
           aria-hidden="true"
         />
         <div
           className="absolute top-1/2 z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-white text-[11px] font-black leading-none tabular-nums text-slate-800 shadow-[0_2px_5px_rgba(15,23,42,0.28)]"
-          style={{ left: `clamp(24px, ${shownProgress * 100}%, calc(100% - 24px))`, transition: "left 2.2s cubic-bezier(.2,.75,.25,1)" }}
+          style={{ left: `clamp(18px, ${shownProgress * 100}%, calc(100% - 18px))`, transition: "left 2.2s cubic-bezier(.2,.75,.25,1)" }}
         >
           {percent}%
         </div>
       </div>
+      <span className="shrink-0 text-xl" aria-hidden="true">
+        {open ? "🏠" : "🧑‍💻"}
+      </span>
     </div>
   );
 }
