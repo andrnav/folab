@@ -78,7 +78,7 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
   const { idx, call, toast } = useApp();
   const item = idx?.byId.get(itemId);
   const cat = item ? idx?.catById.get(item.categoryId) : undefined;
-  const [mode, setMode] = useState<"add" | "take">("add");
+  // Tuščias laukas reiškia, kad naudotojas dar neįvedė naujo tikslaus likučio.
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -87,25 +87,33 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
 
   const tracking = item.kind === "offcut" ? "whole" : cat.trackingType;
   const steps = stepsFor(tracking);
-  const amt = parseNum(amount);
-  const valid = Number.isFinite(amt) && amt > 0 && (tracking !== "whole" || Number.isInteger(amt));
-  const delta = valid ? (mode === "add" ? amt : -amt) : 0;
-  const final = round(item.qty + delta);
-  const negative = valid && final < 0;
-  const quick = (m: "add" | "take", s: number) => {
-    const base = mode === m ? (Number.isFinite(amt) ? amt : 0) : 0;
-    setMode(m);
-    setAmount(String(round(base + s)));
+  const hasValue = amount.trim() !== "";
+  const target = hasValue ? parseNum(amount) : item.qty;
+  const valid = hasValue && Number.isFinite(target) && target >= 0 &&
+    (tracking !== "whole" || Number.isInteger(target));
+  const negative = valid && target < 0;
+  const delta = valid ? round(target - item.qty) : 0;
+
+  // Greitieji mygtukai keičia dabartinį sandėlio kiekį, o ne įveda papildomą delta.
+  // Jei lauke jau yra įrašytas tikslus kiekis, skaičiuojame nuo jo.
+  const quick = (step: number) => {
+    const base = hasValue && Number.isFinite(parseNum(amount)) ? parseNum(amount) : item.qty;
+    const next = round(base + step);
+    if (next < 0) {
+      setErr("Likutis negali būti neigiamas");
+      return;
+    }
+    setAmount(String(next));
     setErr("");
   };
 
   async function submit() {
-    if (!valid || negative || busy) return;
+    if (!valid || busy) return;
     setBusy(true);
     const r = await call("adjust", { id: item!.id, delta, opId: opId.current });
     setBusy(false);
     if (!r.ok) return setErr(r.error || "Nepavyko");
-    toast(`${item!.name}: ${fmt(item!.qty)} → ${fmt(r.data?.qty ?? final)} ${item!.unit}`);
+    toast(`${item!.name}: ${fmt(item!.qty)} → ${fmt(r.data?.qty ?? target)} ${item!.unit}`);
     onClose();
   }
 
@@ -116,8 +124,8 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
       footer={
         <>
           <button className="btn btn-ghost" onClick={onClose}>Atšaukti</button>
-          <button className={`btn ${mode === "add" ? "btn-green" : "btn-red"}`} disabled={!valid || negative || busy} onClick={submit}>
-            {busy && <span className="spinner" />} {mode === "add" ? "Papildyti" : "Paimti"} {valid ? `${fmt(amt)} ${item.unit}` : ""}
+          <button className="btn btn-primary" disabled={!valid || busy} onClick={submit}>
+            {busy && <span className="spinner" />} Išsaugoti likutį
           </button>
         </>
       }
@@ -128,36 +136,39 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
         {item.minReserve > 0 && <div className="mt-1 text-xs text-muted">Min. rezervas: {fmt(item.minReserve)} {item.unit}</div>}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button className={`btn ${mode === "add" ? "btn-green" : "btn-ghost"}`} onClick={() => setMode("add")}>➕ Papildyti</button>
-        <button className={`btn ${mode === "take" ? "btn-red" : "btn-ghost"}`} onClick={() => setMode("take")}>➖ Paimti</button>
-      </div>
-
-      <div className="mt-3">
-        <Field label={`Kiekis (${item.unit})`}>
-          <input className="input !text-xl !font-bold" inputMode="decimal" autoFocus placeholder="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && submit()} />
+      <div className="mt-4">
+        <Field label={`Naujas tikslus kiekis (${item.unit})`} hint="Įrašykite galutinį likutį. Jei nieko neįvedate, galite naudoti greituosius mygtukus.">
+          <input
+            className="input !text-xl !font-bold"
+            inputMode="decimal"
+            autoFocus
+            placeholder={fmt(item.qty)}
+            value={amount}
+            onChange={(e) => { setAmount(e.target.value); setErr(""); }}
+            onKeyDown={(e) => e.key === "Enter" && submit()}
+          />
         </Field>
+        <div className="mt-1 text-xs text-muted">Pilkai rodomas skaičius yra dabartinis likutis. Pradėjus rašyti, jis automatiškai pakeičiamas.</div>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-2">
-          {steps.map((s) => (
-            <button key={`a${s}`} className="btn btn-soft" onClick={() => quick("add", s)}>+{fmt(s)}</button>
+          {steps.map((step) => (
+            <button key={`plus${step}`} className="btn btn-soft" onClick={() => quick(step)}>+{fmt(step)}</button>
           ))}
         </div>
         <div className="flex flex-col gap-2">
-          {steps.map((s) => (
-            <button key={`t${s}`} className="btn btn-danger" onClick={() => quick("take", s)}>−{fmt(s)}</button>
+          {steps.map((step) => (
+            <button key={`minus${step}`} className="btn btn-danger" disabled={item.qty === 0 && !hasValue} onClick={() => quick(-step)}>−{fmt(step)}</button>
           ))}
         </div>
       </div>
 
-      <div className={`mt-4 rounded-2xl border p-3 text-center ${negative ? "b-crit" : valid ? "b-ok" : "border-line bg-surface2 text-muted"}`}>
+      <div className={`mt-4 rounded-2xl border p-3 text-center ${valid ? "b-ok" : "border-line bg-surface2 text-muted"}`}>
         <div className="text-xs font-semibold uppercase tracking-wider opacity-80">Galutinis likutis</div>
-        <div className="text-3xl font-extrabold">{valid ? fmt(final) : fmt(item.qty)} <span className="text-base">{item.unit}</span></div>
-        {negative && <div className="text-xs font-semibold">Likutis negali būti neigiamas</div>}
-        {valid && !negative && item.minReserve > 0 && final < item.minReserve && <div className="text-xs font-semibold">Bus žemiau minimalaus rezervo</div>}
-        {amount && !valid && <div className="text-xs font-semibold">{tracking === "whole" ? "Įveskite sveiką teigiamą skaičių" : "Įveskite teigiamą skaičių"}</div>}
+        <div className="text-3xl font-extrabold">{valid ? fmt(target) : fmt(item.qty)} <span className="text-base">{item.unit}</span></div>
+        {valid && item.minReserve > 0 && target < item.minReserve && <div className="text-xs font-semibold">Bus žemiau minimalaus rezervo</div>}
+        {hasValue && !valid && <div className="text-xs font-semibold">{tracking === "whole" ? "Įveskite sveiką neneigiamą skaičių" : "Įveskite neneigiamą skaičių"}</div>}
       </div>
       <ErrorBox text={err} />
     </Modal>
