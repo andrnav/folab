@@ -41,12 +41,12 @@ export const TANK_COLORS: Record<string, { label: string; color: string }> = {
   // Mimaki JV100-160: 8 spalvų rašalo komplektas
   magenta: { label: "Magenta", color: "#d946ef" },
   orange: { label: "Orange", color: "#f28c28" },
-  cyan: { label: "Cyan", color: "#06b6d4" },
-  lightBlack: { label: "Light Black", color: "#92999e" },
+  cyan: { label: "Cyan", color: "#168fc4" },
+  lightBlack: { label: "Light Black", color: "#96999c" },
   yellow: { label: "Yellow", color: "#eab308" },
-  lightMagenta: { label: "Light Magenta", color: "#f2c6d9" },
-  black: { label: "Black", color: "#252525" },
-  lightCyan: { label: "Light Cyan", color: "#bfeaf0" },
+  lightMagenta: { label: "Light Magenta", color: "#f4c3d8" },
+  black: { label: "Black", color: "#202020" },
+  lightCyan: { label: "Light Cyan", color: "#c8edf2" },
 
   // Kitos spalvos naudojamos kitų tipų talpoms
   blue: { label: "Mėlyna", color: "#2563eb" },
