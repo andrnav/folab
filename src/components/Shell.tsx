@@ -10,12 +10,12 @@ import { listAlerts, SECTIONS, timeAgo } from "@/lib/calc";
 
 const NAV: { href: string; label: string; emoji: string; section?: string }[] = [
   { href: "/", label: "Apžvalga", emoji: "🏠" },
-  { href: "/s/photo", label: "Foto medžiagos", emoji: "📸", section: "photo" },
+  { href: "/s/photo", label: "Foto medžiagos", emoji: "🧻", section: "photo" },
   { href: "/s/wide", label: "Plačiaformatė spauda", emoji: "🖨️", section: "wide" },
-  { href: "/s/sublimation", label: "Sublimacija", emoji: "☕", section: "sublimation" },
-  { href: "/s/poremiai", label: "Poremiai", emoji: "🧩", section: "poremiai" },
-  { href: "/s/framing", label: "Rėminimas", emoji: "🖼️", section: "framing" },
-  { href: "/s/walldecor", label: "Wall Decor", emoji: "🎨", section: "walldecor" },
+  { href: "/s/sublimation", label: "Sublimacija", emoji: "🫧", section: "sublimation" },
+  { href: "/s/poremiai", label: "Poremiai", emoji: "🔲", section: "poremiai" },
+  { href: "/s/framing", label: "Rėminimas", emoji: "📐", section: "framing" },
+  { href: "/s/walldecor", label: "Wall Decor", emoji: "🖼️", section: "walldecor" },
   { href: "/s/other", label: "Kita", emoji: "📦", section: "other" },
   { href: "/orders", label: "Užsakomos medžiagos", emoji: "🛒" },
   { href: "/qr", label: "QR kodai", emoji: "📱" },
