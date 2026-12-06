@@ -46,7 +46,7 @@ export const TANK_COLORS: Record<string, { label: string; color: string }> = {
   yellow: { label: "Yellow", color: "#eab308" },
   lightMagenta: { label: "Light Magenta", color: "#f4c3d8" },
   black: { label: "Black", color: "#202020" },
-  lightCyan: { label: "Light Cyan", color: "#c8edf2" },
+  lightCyan: { label: "Light Cyan", color: "#70cfe3" },
 
   // Kitos spalvos naudojamos kitų tipų talpoms
   blue: { label: "Mėlyna", color: "#2563eb" },
