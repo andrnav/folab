@@ -653,7 +653,7 @@ function ItemFormModal({ itemId, categoryId, parentId, onClose }: { itemId?: num
           <>
             <Field label="Spalva">
               <select className="input" value={f.color} onChange={(e) => set("color", e.target.value)}>
-                {["cyan", "magenta", "yellow", "black", "blue", "pink", "green"].map((k) => <option key={k} value={k}>{TANK_COLORS[k].label}</option>)}
+                {["magenta", "orange", "cyan", "lightBlack", "yellow", "lightMagenta", "black", "lightCyan"].map((k) => <option key={k} value={k}>{TANK_COLORS[k].label}</option>)}
               </select>
             </Field>
             <Row>
