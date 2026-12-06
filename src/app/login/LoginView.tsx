@@ -666,11 +666,11 @@ export default function LoginView({ next }: { next: string }) {
                     ? "Atidarau sandėlio duris… 📦"
                     : error
                       ? "Patikrinkime duomenis dar kartą 🥺"
-                      : focus === "password" && !show
+                      : focus === "pass" && !show
                         ? "Nežiūriu, pažadu! 🙈"
-                        : focus === "password" && show
+                        : focus === "pass" && show
                           ? "Gerai, žiūriu tik viena akimi 👀"
-                          : focus === "email"
+                          : focus === "user"
                             ? getGreetingName(email)
                               ? `Labas, ${getGreetingName(email)}! 👋`
                               : "Kaip tave vadinti? 🤔"
