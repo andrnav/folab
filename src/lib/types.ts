@@ -69,6 +69,7 @@ export type Prefs = {
   darkFrom: string;
   darkTo: string;
   view?: "cards" | "table";
+  performanceMode?: boolean;
 };
 
 export type LabDay = { closed: boolean; open: string; close: string };

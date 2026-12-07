@@ -39,7 +39,7 @@ type Ctx = {
 const AppCtx = createContext<Ctx>(null as never);
 export const useApp = () => useContext(AppCtx);
 
-export const DEFAULT_PREFS: Prefs = { theme: "emerald", mode: "auto", darkFrom: "18:00", darkTo: "09:00", view: "cards" };
+export const DEFAULT_PREFS: Prefs = { theme: "emerald", mode: "auto", darkFrom: "18:00", darkTo: "09:00", view: "cards", performanceMode: false };
 
 function isDark(p: Prefs) {
   if (p.mode !== "auto") return p.mode === "dark";
@@ -55,6 +55,7 @@ function applyTheme(p: Prefs) {
   const d = document.documentElement;
   d.dataset.theme = p.theme;
   d.dataset.mode = isDark(p) ? "dark" : "light";
+  d.dataset.performance = p.performanceMode ? "true" : "false";
 }
 
 export function AppProvider({ user, children }: { user: Me; children: ReactNode }) {

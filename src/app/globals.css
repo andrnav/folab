@@ -684,3 +684,33 @@ html[data-mode="dark"] .icard.s-both {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ---------- lightweight performance mode ---------- */
+html[data-performance="true"] *,
+html[data-performance="true"] *::before,
+html[data-performance="true"] *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* Disable expensive page/modal transitions and continuously animated decoration.
+   Small hover feedback on icons remains available. */
+html[data-performance="true"] .icard.s-critical {
+  animation: none !important;
+}
+
+html[data-performance="true"] .page-enter,
+html[data-performance="true"] .overlay,
+html[data-performance="true"] .modal-in,
+html[data-performance="true"] .drawer-in,
+html[data-performance="true"] .toast-in,
+html[data-performance="true"] .emo-bob,
+html[data-performance="true"] .skeleton::after {
+  animation: none !important;
+}
+
+html[data-performance="true"] .icard {
+  transition: none !important;
+}
+

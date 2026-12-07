@@ -559,6 +559,7 @@ const savePrefs: Handler = async (tx, u, p) => {
     darkFrom: time(inP.darkFrom, "18:00"),
     darkTo: time(inP.darkTo, "09:00"),
     view: inP.view === "table" ? "table" : "cards",
+    performanceMode: inP.performanceMode === true,
   };
   const set: P = { prefs };
   if (typeof p.emoji === "string" && p.emoji.trim()) set.emoji = str(p.emoji, 8);

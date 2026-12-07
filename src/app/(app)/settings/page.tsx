@@ -80,6 +80,24 @@ function Look() {
             </div>
           )}
         </div>
+        <div className="rounded-2xl border border-line p-4">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!prefs.performanceMode}
+            onClick={() => savePrefs({ performanceMode: !prefs.performanceMode })}
+            className="flex w-full items-center justify-between gap-4 text-left"
+          >
+            <span className="min-w-0">
+              <span className="block font-bold">⚡ Našumo režimas</span>
+              <span className="mt-1 block text-sm text-muted">Senesniems kompiuteriams. Išjungia šešėlius ir puslapių bei langų animacijas.</span>
+              <span className="mt-1 block text-xs text-muted">{prefs.performanceMode ? "Įjungtas: sąsaja veikia su mažiau vizualinių efektų." : "Išjungtas: rodomi visi įprasti vizualiniai efektai."}</span>
+            </span>
+            <span className={`relative h-8 w-14 shrink-0 rounded-full p-1 transition-colors ${prefs.performanceMode ? "bg-emerald-600" : "bg-surface2 border border-line"}`}>
+              <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${prefs.performanceMode ? "translate-x-6" : "translate-x-0"}`} />
+            </span>
+          </button>
+        </div>
         <p className="text-xs text-muted">Išvaizda saugoma jūsų paskyroje ir šiame įrenginyje – kiti darbuotojai turi savo nustatymus.</p>
       </div>
       <div className="panel p-5">
