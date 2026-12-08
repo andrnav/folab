@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/store";
 import { Emo, Ic, Skeleton } from "@/components/ui";
 import { StatusBadges } from "@/components/ItemCard";
-import { fmt, fmtDateTime, itemLabel, listAlerts, searchItems, SECTIONS, statusOf, timeAgo } from "@/lib/calc";
+import { fmt, fmtDateTime, itemLabel, listAlerts, searchItems, SECTIONS, statusOf } from "@/lib/calc";
 import type { LabDay } from "@/lib/types";
 
 function greeting(h: number) {
@@ -94,6 +94,26 @@ function labStatus(hours: LabDay[], now: Date) {
     progress: total > 0 ? Math.max(0, Math.min(1, elapsed / total)) : 0,
   };
 }
+function relativeEventTime(value: string | Date, now = new Date()) {
+  const eventTime = new Date(value).getTime();
+  if (!Number.isFinite(eventTime)) return "";
+
+  const elapsedMs = Math.max(0, now.getTime() - eventTime);
+  const minutes = Math.floor(elapsedMs / 60_000);
+
+  if (minutes < 60) {
+    return `prieš ${Math.max(1, minutes)} min.`;
+  }
+
+  const hours = Math.floor(elapsedMs / 3_600_000);
+  if (hours < 24) {
+    return `prieš ${hours}h`;
+  }
+
+  const days = Math.floor(elapsedMs / 86_400_000);
+  return days === 1 ? "prieš 1 dieną" : `prieš ${days} dienas`;
+}
+
 function remainingLabel(minutes: number) {
   return minutes < 60 ? `${minutes} min.` : `${Math.floor(minutes / 60)} val.`;
 }
@@ -371,7 +391,7 @@ export default function Overview() {
                       </span>
                       <span className="shrink-0 text-right">
                         <span className="block text-base font-extrabold leading-none" style={{ color: "var(--crit-fg)" }}>{fmt(it.qty)} <span className="text-xs font-semibold">{it.unit}</span></span>
-                        <span className="text-[11px] font-semibold" style={{ color: "var(--ord-fg)" }}>min. {fmt(it.minReserve)}</span>
+                        <span className="text-[11px] font-semibold" style={{ color: "var(--ord-fg)" }}>min kiekis {fmt(it.minReserve)}</span>
                       </span>
                     </Link>
                   </li>
@@ -404,7 +424,7 @@ export default function Overview() {
                       </span>
                       {o.comment && <span className="mt-1.5 block rounded-lg border px-2.5 py-2 text-xs font-bold leading-relaxed" style={{ background: "color-mix(in srgb, var(--ord-bg) 38%, var(--surface))", borderColor: "color-mix(in srgb, var(--ord-fg) 28%, var(--line))", color: "var(--fg)" }}>💬 {o.comment}</span>}
                       <span className="mt-1.5 block text-[11px] leading-relaxed text-muted">
-                        {category?.icon ?? "📦"} {category?.name ?? "Medžiaga"} · <Emo>{userEmoji(o.createdBy)}</Emo> {creator} · {fmtDateTime(o.createdAt)}
+                        {category?.icon ?? "📦"} {category?.name ?? "Medžiaga"} · <Emo>{userEmoji(o.createdBy)}</Emo> {creator} · {relativeEventTime(o.createdAt, now ?? new Date())}
                       </span>
                     </Link>
                   </li>
@@ -429,7 +449,7 @@ export default function Overview() {
                   <li key={log.id} className="flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition-colors" style={{ background: "color-mix(in srgb, #60a5fa 16%, var(--surface))", borderColor: "color-mix(in srgb, #60a5fa 32%, var(--line))" }}>
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{itemLabel(item, idx)}</span>
-                      <span className="mt-0.5 block text-[11px] leading-relaxed text-muted"><Emo>{userEmoji(log.userId)}</Emo> {userName(log.userId)} · {({ add: "papildė", take: "paėmė", adjust: "koregavo", delete: "pašalino", remove: "pašalino" } as Record<string, string>)[String(log.kind).toLowerCase()] ?? String(log.kind)} · {timeAgo(log.createdAt)}</span>
+                      <span className="mt-0.5 block text-[11px] leading-relaxed text-muted"><Emo>{userEmoji(log.userId)}</Emo> {userName(log.userId)} · {relativeEventTime(log.createdAt, now ?? new Date())}</span>
                     </span>
                     <span className="shrink-0 rounded-lg px-2 py-1 text-xs font-extrabold" style={log.delta > 0 ? { background: "var(--ok-bg)", color: "var(--ok-fg)" } : log.delta < 0 ? { background: "color-mix(in srgb, var(--crit-bg) 28%, var(--surface))", color: "var(--crit-fg)" } : { background: "var(--surface)", color: "var(--muted)" }}>
                       {log.delta > 0 ? "+" : ""}{fmt(log.delta)} {item.unit}
