@@ -90,8 +90,8 @@ function Look() {
           >
             <span className="min-w-0">
               <span className="block font-bold">⚡ Našumo režimas</span>
-              <span className="mt-1 block text-sm text-muted">Senesniems kompiuteriams. Išjungia šešėlius ir puslapių bei langų animacijas.</span>
-              <span className="mt-1 block text-xs text-muted">{prefs.performanceMode ? "Įjungtas: sąsaja veikia su mažiau vizualinių efektų." : "Išjungtas: rodomi visi įprasti vizualiniai efektai."}</span>
+              <span className="mt-1 block text-sm text-muted">Stiprus režimas senesniems kompiuteriams. Išjungia animacijas, šešėlius, blur, filtrus ir dalį gradientų.</span>
+              <span className="mt-1 block text-xs text-muted">{prefs.performanceMode ? "Įjungtas: paliktos funkcijos ir būsenų spalvos, pašalinti dauguma vizualinių efektų." : "Išjungtas: rodomi visi įprasti vizualiniai efektai."}</span>
             </span>
             <span className={`relative h-8 w-14 shrink-0 rounded-full p-1 transition-colors ${prefs.performanceMode ? "bg-emerald-600" : "bg-surface2 border border-line"}`}>
               <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${prefs.performanceMode ? "translate-x-6" : "translate-x-0"}`} />
