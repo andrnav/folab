@@ -686,81 +686,31 @@ html[data-mode="dark"] .icard.s-both {
 }
 
 
-/* ---------- strong performance mode ---------- */
-/* Keep layout, colors, status indicators and all interactions.
-   Remove visual effects that cause extra painting/compositing on older devices. */
-html[data-performance="true"],
-html[data-performance="true"] body {
-  scroll-behavior: auto !important;
-}
-
-html[data-performance="true"] body::before {
-  display: none !important;
-  content: none !important;
-}
-
+/* ---------- lightweight performance mode ---------- */
 html[data-performance="true"] *,
 html[data-performance="true"] *::before,
 html[data-performance="true"] *::after {
-  animation: none !important;
-  transition: none !important;
-  scroll-behavior: auto !important;
   box-shadow: none !important;
   text-shadow: none !important;
-  filter: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  will-change: auto !important;
 }
 
-/* Keep critical/ordered/unused states distinguishable through color and border,
-   but remove glow, grayscale and animated emphasis. */
-html[data-performance="true"] .icard.s-critical,
-html[data-performance="true"] .icard.s-both,
-html[data-performance="true"] .icard.s-ordered,
-html[data-performance="true"] .icard.s-unused,
-html[data-performance="true"] .subrow.r-critical,
-html[data-performance="true"] .subrow.r-ordered {
-  box-shadow: none !important;
-  filter: none !important;
+/* Disable expensive page/modal transitions and continuously animated decoration.
+   Small hover feedback on icons remains available. */
+html[data-performance="true"] .icard.s-critical {
   animation: none !important;
 }
 
-/* Replace expensive decorative gradients with solid colors where practical. */
-html[data-performance="true"] .btn-primary,
-html[data-performance="true"] .btn-green,
-html[data-performance="true"] .btn-red,
-html[data-performance="true"] .navlink.active {
-  background-image: none !important;
-}
-
-html[data-performance="true"] .icard::before {
-  background-image: none !important;
-  opacity: 1;
-}
-
+html[data-performance="true"] .page-enter,
+html[data-performance="true"] .overlay,
+html[data-performance="true"] .modal-in,
+html[data-performance="true"] .drawer-in,
+html[data-performance="true"] .toast-in,
+html[data-performance="true"] .emo-bob,
 html[data-performance="true"] .skeleton::after {
-  display: none !important;
-}
-
-html[data-performance="true"] .glass {
-  background: var(--surface) !important;
-}
-
-html[data-performance="true"] .blob,
-html[data-performance="true"] .aperture,
-html[data-performance="true"] .float-card,
-html[data-performance="true"] .shimmer-text {
   animation: none !important;
-  filter: none !important;
-  transform: none !important;
 }
 
-/* Avoid animated emoji hover effects and movement on navigation. */
-html[data-performance="true"] .hoverable:hover,
-html[data-performance="true"] .navlink:hover,
-html[data-performance="true"] .emo:hover,
-html[data-performance="true"] .hoverable:hover .emo {
-  transform: none !important;
+html[data-performance="true"] .icard {
+  transition: none !important;
 }
 
