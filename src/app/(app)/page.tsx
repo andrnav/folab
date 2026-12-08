@@ -1,412 +1,446 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/store";
-import { Emo, Field, Ic, Modal, Skeleton } from "@/components/ui";
-import { DISPLAY_TYPES, SECTIONS, TRACKING_TYPES } from "@/lib/calc";
-import type { Category, LabDay, UserLite } from "@/lib/types";
+import { Emo, Ic, Skeleton } from "@/components/ui";
+import { StatusBadges } from "@/components/ItemCard";
+import { fmt, fmtDateTime, itemLabel, listAlerts, searchItems, SECTIONS, statusOf, timeAgo } from "@/lib/calc";
+import type { LabDay } from "@/lib/types";
 
-const TABS = [
-  { k: "look", l: "🎨 Išvaizda" },
-  { k: "users", l: "👥 Vartotojai" },
-  { k: "stock", l: "📦 Sandėlis" },
-  { k: "lab", l: "🔬 Laboratorija" },
-] as const;
-const THEMES = [
-  { k: "violet", l: "Violetinė", g: "linear-gradient(135deg,#7c3aed,#3b82f6)" },
-  { k: "ocean", l: "Vandenynas", g: "linear-gradient(135deg,#0284c7,#0d9488)" },
-  { k: "emerald", l: "Smaragdas", g: "linear-gradient(135deg,#059669,#65a30d)" },
-] as const;
-const EMOJIS = [
-  "😼", "🥷", "🧙", "🕶️", "🎃", "⚡", "🐺", "🦊", "🐻", "🦉", "🦖", "🐼", "🐨", "🐸", "🥑", "🍉", "🥸", "👑", "💩", "🤓", "😎", "🤪", "😈", "🎅", "😄", "😂", "🥲", "😍", "😏", "🫡", "👻", "💀", "🤠", "👩‍💻", "🐶", "🐱"
-];
-const ICONS = ["📜", "🧪", "📦", "🧻", "🎨", "☕", "📃", "🧩", "🟫", "📏", "🔩", "🖼️", "✨", "🖨️", "📸", "🧴", "✂️", "🏷️", "🎞️", "💡"];
-const COLORS = ["#ec4899", "#3b82f6", "#10b981", "#f97316", "#8b5cf6", "#14b8a6", "#eab308", "#64748b", "#a16207", "#0ea5e9", "#d946ef", "#ef4444"];
-const DAY_NAMES = ["Pirmadienis", "Antradienis", "Trečiadienis", "Ketvirtadienis", "Penktadienis", "Šeštadienis", "Sekmadienis"];
-
-export default function SettingsPage() {
-  const { snap } = useApp();
-  const [tab, setTab] = useState<(typeof TABS)[number]["k"]>("look");
-  if (!snap) return <div className="space-y-4"><Skeleton className="h-12" /><Skeleton className="h-80" /></div>;
-  return (
-    <div className="space-y-5">
-      <h1 className="text-3xl font-extrabold tracking-tight"><span className="hoverable"><Emo>⚙️</Emo></span> Nustatymai</h1>
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button key={t.k} onClick={() => setTab(t.k)} className={`btn ${tab === t.k ? "btn-primary" : "btn-ghost"}`}>{t.l}</button>
-        ))}
-      </div>
-      {tab === "look" && <Look />}
-      {tab === "users" && <Users />}
-      {tab === "stock" && <Stock />}
-      {tab === "lab" && <Lab />}
-    </div>
-  );
+function greeting(h: number) {
+  if (h < 5) return { t: "Labos nakties", e: "🌙" };
+  if (h < 11) return { t: "Labas rytas", e: "🌅" };
+  if (h < 18) return { t: "Laba diena", e: "☀️" };
+  return { t: "Labas vakaras", e: "🌆" };
 }
 
-function AdminOnly() {
-  return <div className="panel p-6 text-center text-muted">🔒 Šiuos nustatymus gali keisti tik administratorius.</div>;
+function vocativeName(name: string) {
+  const firstName = name.trim().split(/\s+/)[0];
+  const known: Record<string, string> = {
+    Andrius: "Andriau",
+    Gabrielė: "Gabriele",
+    Gabriele: "Gabriele",
+    Ingrida: "Ingrida",
+    Vakarė: "Vakare",
+    Vakare: "Vakare",
+    Mindaugas: "Mindaugai",
+  };
+  return known[firstName] ?? firstName;
 }
+const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 
-/* ------------------------------ appearance ------------------------------ */
-function Look() {
-  const { prefs, savePrefs, me } = useApp();
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <div className="panel space-y-5 p-5">
-        <div>
-          <div className="label">Spalvų tema</div>
-          <div className="grid grid-cols-3 gap-3">
-            {THEMES.map((t) => (
-              <button key={t.k} onClick={() => savePrefs({ theme: t.k })} className={`hoverable rounded-2xl border-2 p-2 text-sm font-bold transition ${prefs.theme === t.k ? "border-[var(--accent)] shadow-lg" : "border-line"}`}>
-                <div className="mb-2 h-14 rounded-xl" style={{ background: t.g }} />
-                {t.l} {prefs.theme === t.k && "✓"}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-muted">Būsenų spalvos (kritinė – rausva, užsakyta – geltona, sėkmė – žalia, informacija – mėlyna) nesikeičia.</p>
-        </div>
-        <div>
-          <div className="label">Režimas</div>
-          <div className="grid grid-cols-3 gap-2">
-            {([["light", "☀️ Dienos"], ["dark", "🌙 Nakties"], ["auto", "🕒 Automatinis"]] as const).map(([k, l]) => (
-              <button key={k} className={`btn ${prefs.mode === k ? "btn-primary" : "btn-ghost"}`} onClick={() => savePrefs({ mode: k })}>{l}</button>
-            ))}
-          </div>
-          {prefs.mode === "auto" && (
-            <div className="modal-in mt-3 grid grid-cols-2 gap-3 rounded-2xl bg-surface2 p-3">
-              <Field label="Tamsus nuo"><input type="time" className="input" value={prefs.darkFrom} onChange={(e) => e.target.value && savePrefs({ darkFrom: e.target.value })} /></Field>
-              <Field label="Šviesus nuo"><input type="time" className="input" value={prefs.darkTo} onChange={(e) => e.target.value && savePrefs({ darkTo: e.target.value })} /></Field>
-            </div>
-          )}
-        </div>
-        <div className="rounded-2xl border border-line p-4">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!!prefs.performanceMode}
-            onClick={() => savePrefs({ performanceMode: !prefs.performanceMode })}
-            className="flex w-full items-center justify-between gap-4 text-left"
-          >
-            <span className="min-w-0">
-              <span className="block font-bold">⚡ Našumo režimas</span>
-              <span className="mt-1 block text-sm text-muted">Senesniems kompiuteriams. Išjungia šešėlius ir puslapių bei langų animacijas.</span>
-              <span className="mt-1 block text-xs text-muted">{prefs.performanceMode ? "Įjungtas: sąsaja veikia su mažiau vizualinių efektų." : "Išjungtas: rodomi visi įprasti vizualiniai efektai."}</span>
-            </span>
-            <span className={`relative h-8 w-14 shrink-0 rounded-full p-1 transition-colors ${prefs.performanceMode ? "bg-emerald-600" : "bg-surface2 border border-line"}`}>
-              <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${prefs.performanceMode ? "translate-x-6" : "translate-x-0"}`} />
-            </span>
-          </button>
-        </div>
-        <p className="text-xs text-muted">Išvaizda saugoma jūsų paskyroje ir šiame įrenginyje – kiti darbuotojai turi savo nustatymus.</p>
-      </div>
-      <div className="panel p-5">
-        <div className="label">Avataras</div>
-        <div className="flex flex-wrap gap-2">
-          {EMOJIS.map((e) => (
-            <button key={e} onClick={() => savePrefs({}, e)} className={`hoverable grid h-12 w-12 place-items-center rounded-2xl border-2 text-2xl ${me.emoji === e ? "border-[var(--accent)] bg-soft" : "border-line"}`}><Emo>{e}</Emo></button>
-          ))}
-        </div>
-        <div className="mt-5 rounded-2xl p-4 text-white" style={{ background: "linear-gradient(135deg,var(--accent),var(--accent2))" }}>
-          <div className="text-sm opacity-80">Peržiūra</div>
-          <div className="text-xl font-extrabold">{me.emoji} {me.name}</div>
-          <div className="mt-2 flex gap-2"><span className="badge bg-white/20 text-white">Aktyvi sritis</span><span className="badge bg-white/20 text-white">Mygtukai</span></div>
-        </div>
-      </div>
-    </div>
-  );
-}
+function labStatus(hours: LabDay[], now: Date) {
+  const dayIndex = (now.getDay() + 6) % 7;
+  const currentMinute = now.getHours() * 60 + now.getMinutes();
+  const today = hours[dayIndex];
 
-/* ------------------------------ users ------------------------------ */
-function Users() {
-  const { snap, isAdmin, me, call, toast, openModal } = useApp();
-  const [edit, setEdit] = useState<Partial<UserLite & { password: string }> | null>(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  if (!snap) return null;
-  if (!isAdmin) return <AdminOnly />;
-  async function save() {
-    if (!edit) return;
-    setBusy(true);
-    const r = await call("userSave", { ...edit });
-    setBusy(false);
-    if (!r.ok) return setErr(r.error || "Nepavyko");
-    toast("Darbuotojas išsaugotas");
-    setEdit(null);
+  if (today && !today.closed) {
+    const opening = toMin(today.open);
+    const closing = toMin(today.close);
+    if (currentMinute >= opening && currentMinute < closing) {
+      return {
+        open: true,
+        remainingMinutes: closing - currentMinute,
+        progress: Math.max(0, Math.min(1, (currentMinute - opening) / (closing - opening))),
+      };
+    }
   }
+
+  // Poilsio intervalas: nuo paskutinio uždarymo iki kito atidarymo.
+  const previousClose = new Date(now);
+  let foundPrevious = false;
+  for (let offset = 0; offset <= 7; offset++) {
+    const date = new Date(now);
+    date.setDate(now.getDate() - offset);
+    const day = hours[(date.getDay() + 6) % 7];
+    if (!day || day.closed) continue;
+    const closeMinute = toMin(day.close);
+    const candidate = new Date(date);
+    candidate.setHours(Math.floor(closeMinute / 60), closeMinute % 60, 0, 0);
+    if (candidate.getTime() <= now.getTime()) {
+      previousClose.setTime(candidate.getTime());
+      foundPrevious = true;
+      break;
+    }
+  }
+
+  const nextOpen = new Date(now);
+  let foundNext = false;
+  for (let offset = 0; offset <= 7; offset++) {
+    const date = new Date(now);
+    date.setDate(now.getDate() + offset);
+    const day = hours[(date.getDay() + 6) % 7];
+    if (!day || day.closed) continue;
+    const openMinute = toMin(day.open);
+    const candidate = new Date(date);
+    candidate.setHours(Math.floor(openMinute / 60), openMinute % 60, 0, 0);
+    if (candidate.getTime() > now.getTime()) {
+      nextOpen.setTime(candidate.getTime());
+      foundNext = true;
+      break;
+    }
+  }
+
+  if (!foundPrevious || !foundNext) {
+    return { open: false, remainingMinutes: 0, progress: 0 };
+  }
+
+  const total = nextOpen.getTime() - previousClose.getTime();
+  const elapsed = now.getTime() - previousClose.getTime();
+  return {
+    open: false,
+    remainingMinutes: Math.max(0, Math.ceil((nextOpen.getTime() - now.getTime()) / 60000)),
+    progress: total > 0 ? Math.max(0, Math.min(1, elapsed / total)) : 0,
+  };
+}
+function remainingLabel(minutes: number) {
+  return minutes < 60 ? `${minutes} min.` : `${Math.floor(minutes / 60)} val.`;
+}
+
+function RollingNumber({ value, className = "" }: { value: number; className?: string }) {
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    let frame = 0;
+    const duration = 2400;
+    const start = performance.now();
+    const animate = (time: number) => {
+      const t = Math.min(1, (time - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(Math.round(value * eased));
+      if (t < 1) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
+  return <span className={className}>{shown}</span>;
+}
+
+function LabTimeline({ progress, open }: { progress: number; open: boolean }) {
+  const [shownProgress, setShownProgress] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShownProgress(progress), 120);
+    return () => clearTimeout(timer);
+  }, [progress]);
+
+  const percent = Math.round(progress * 100);
+
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
-      <div className="panel p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-extrabold">Darbuotojų paskyros</h2>
-          <button className="btn btn-primary btn-sm" onClick={() => { setErr(""); setEdit({ role: "worker", active: true, emoji: "🙂", password: "" }); }}><Ic name="plus" size={14} /> Naujas</button>
+    <div className="mt-3 flex items-center gap-2.5">
+      <span className="shrink-0 text-xl" aria-hidden="true">
+        {open ? "🧑‍💻" : "🏠"}
+      </span>
+      <div className="relative h-11 min-w-0 flex-1" aria-label={`Praėjo ${percent}% ${open ? "darbo" : "poilsio"} laiko`}>
+        <div className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 overflow-hidden rounded-full border border-white/15 bg-black/20 shadow-inner">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full"
+            style={{
+              width: `${shownProgress * 100}%`,
+              background: open
+                ? "linear-gradient(90deg, rgba(255,255,255,.18), rgba(255,255,255,.42))"
+                : "linear-gradient(90deg, rgba(255,255,255,.12), rgba(255,255,255,.28))",
+              transition: "width 2.2s cubic-bezier(.2,.75,.25,1)",
+            }}
+          />
         </div>
-        <div className="divide-y divide-line">
-          {snap.users.map((u) => (
-            <div key={u.id} className={`flex flex-wrap items-center gap-3 py-2.5 ${u.active ? "" : "opacity-50"}`}>
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-soft text-xl">{u.emoji}</span>
-              <div className="min-w-0 flex-1">
-                <div className="font-bold">{u.name} {u.id === me.id && <span className="text-xs text-muted">(jūs)</span>}</div>
-                <div className="truncate text-xs text-muted">{u.email}</div>
-              </div>
-              <span className={`badge ${u.role === "admin" ? "b-info" : "b-gray"}`}>{u.role === "admin" ? "Administratorius" : "Darbuotojas"}</span>
-              {!u.active && <span className="badge b-crit">išjungta</span>}
-              <button className="icon-btn" aria-label="Redaguoti" onClick={() => { setErr(""); setEdit({ ...u, password: "" }); }}><Ic name="edit" size={16} /></button>
-              {u.id !== me.id && (
-                <button
-                  className="icon-btn danger"
-                  aria-label="Šalinti"
-                  onClick={() =>
-                    openModal({
-                      type: "confirm",
-                      title: "Ištrinti darbuotoją?",
-                      text: `${u.name} paskyra bus ištrinta. Užsakymų istorijoje vardas nebebus rodomas.`,
-                      confirmLabel: "Ištrinti",
-                      danger: true,
-                      onConfirm: async () => { const r = await call("userDelete", { id: u.id }); r.ok ? toast("Paskyra ištrinta", "info") : toast(r.error || "Nepavyko", "err"); },
-                    })
-                  }
-                >
-                  <Ic name="trash" size={16} />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="panel p-4 text-sm">
-        <h2 className="mb-2 text-lg font-extrabold">Rolių teisės</h2>
-        <table className="w-full text-left">
-          <thead><tr className="text-xs uppercase text-muted"><th className="py-1">Veiksmas</th><th>Admin.</th><th>Darb.</th></tr></thead>
-          <tbody className="divide-y divide-line">
-            {[["Peržiūrėti prekes", 1, 1], ["Koreguoti likučius", 1, 1], ["Užsakymai ir gavimas", 1, 1], ["Atraižų valdymas", 1, 1], ["Kurti / redaguoti / šalinti prekes", 1, 0], ["Kategorijos ir QR nustatymai", 1, 0], ["Darbuotojai ir nustatymai", 1, 0]].map(([a, x, y]) => (
-              <tr key={String(a)}><td className="py-1.5">{a}</td><td>{x ? "✅" : "—"}</td><td>{y ? "✅" : "—"}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {edit && (
-        <Modal
-          title={edit.id ? "Redaguoti darbuotoją" : "Naujas darbuotojas"}
-          onClose={() => setEdit(null)}
-          footer={<><button className="btn btn-ghost" onClick={() => setEdit(null)}>Atšaukti</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy && <span className="spinner" />} Išsaugoti</button></>}
+        <div
+          className="absolute top-1/2 z-10 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-300/45 blur-lg animate-pulse"
+          style={{ left: `clamp(18px, ${shownProgress * 100}%, calc(100% - 18px))`, transition: "left 2.2s cubic-bezier(.2,.75,.25,1)" }}
+          aria-hidden="true"
+        />
+        <div
+          className="absolute top-1/2 z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-white text-[11px] font-black leading-none tabular-nums text-slate-800 shadow-[0_2px_5px_rgba(15,23,42,0.28)]"
+          style={{ left: `clamp(18px, ${shownProgress * 100}%, calc(100% - 18px))`, transition: "left 2.2s cubic-bezier(.2,.75,.25,1)" }}
         >
-          <div className="space-y-3">
-            <Field label="Vardas"><input className="input" autoFocus value={edit.name ?? ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-            <Field label="El. paštas"><input className="input" type="email" value={edit.email ?? ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></Field>
-            <Field label={edit.id ? "Naujas slaptažodis (neprivaloma)" : "Slaptažodis (bent 8 simboliai)"}><input className="input" type="text" autoComplete="off" value={edit.password ?? ""} onChange={(e) => setEdit({ ...edit, password: e.target.value })} /></Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Rolė">
-                <select className="input" value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value as "admin" | "worker" })}>
-                  <option value="worker">Darbuotojas</option>
-                  <option value="admin">Administratorius</option>
-                </select>
-              </Field>
-              <Field label="Būsena">
-                <select className="input" value={edit.active ? "1" : "0"} onChange={(e) => setEdit({ ...edit, active: e.target.value === "1" })}>
-                  <option value="1">Aktyvi</option>
-                  <option value="0">Išjungta</option>
-                </select>
-              </Field>
-            </div>
-            <Field label="Avataras">
-              <div className="flex flex-wrap gap-1.5">
-                {EMOJIS.map((e) => <button key={e} type="button" onClick={() => setEdit({ ...edit, emoji: e })} className={`grid h-10 w-10 place-items-center rounded-xl border-2 text-xl ${edit.emoji === e ? "border-[var(--accent)] bg-soft" : "border-line"}`}>{e}</button>)}
-              </div>
-            </Field>
-            {err && <div role="alert" className="b-crit rounded-xl border px-3 py-2 text-sm font-medium">⚠️ {err}</div>}
-          </div>
-        </Modal>
-      )}
+          {percent}%
+        </div>
+      </div>
+      <span className="shrink-0 text-xl" aria-hidden="true">
+        {open ? "🏠" : "🧑‍💻"}
+      </span>
     </div>
   );
 }
 
-/* ------------------------------ warehouse ------------------------------ */
-type CatForm = Partial<Category>;
-function Stock() {
-  const { snap, isAdmin, call, toast, openModal } = useApp();
-  const [edit, setEdit] = useState<CatForm | null>(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [unit, setUnit] = useState("");
-  if (!snap) return null;
-  if (!isAdmin) return <AdminOnly />;
-  const units = snap.settings.units;
-  const saveUnits = async (u: string[]) => { const r = await call("settingsSave", { key: "units", value: u }); r.ok ? toast("Vienetai išsaugoti") : toast(r.error || "Nepavyko", "err"); };
-  async function save() {
-    if (!edit) return;
-    setBusy(true);
-    const r = await call("categorySave", { ...edit });
-    setBusy(false);
-    if (!r.ok) return setErr(r.error || "Nepavyko");
-    toast("Kategorija išsaugota");
-    setEdit(null);
-  }
-  const blank = (section: string): CatForm => ({ name: "", icon: "📦", color: "#7c3aed", section, displayType: "standard", trackingType: "whole", defaultUnit: "vnt.", defaultMin: 0 });
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
-      <div className="space-y-4">
-        {SECTIONS.map((s) => {
-          const cats = snap.categories.filter((c) => c.section === s.key);
-          return (
-            <div key={s.key} className="panel p-4">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="text-xl"><Emo>{s.emoji}</Emo></span>
-                <h3 className="flex-1 font-extrabold">{s.label}</h3>
-                <button className="btn btn-soft btn-sm" onClick={() => { setErr(""); setEdit(blank(s.key)); }}><Ic name="plus" size={14} /> Kategorija</button>
-              </div>
-              {cats.length === 0 && <p className="text-sm text-muted">Kategorijų nėra.</p>}
-              <div className="grid gap-1.5">
-                {cats.map((c, i) => (
-                  <div key={c.id} className="subrow">
-                    <span className="grid h-8 w-8 place-items-center rounded-lg text-lg" style={{ background: `color-mix(in oklab, ${c.color} 22%, transparent)` }}>{c.icon}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold">{c.name} {c.locked && <span title="Fiksuota">🔒</span>}</div>
-                      <div className="text-[11px] text-muted">{DISPLAY_TYPES[c.displayType]} · {TRACKING_TYPES[c.trackingType].split(" (")[0]} · {c.defaultUnit}</div>
-                    </div>
-                    {!c.locked && (
-                      <>
-                        <button className="icon-btn" disabled={i === 0} aria-label="Aukštyn" onClick={() => call("categoryMove", { id: c.id, dir: -1 })}><Ic name="up" size={16} /></button>
-                        <button className="icon-btn" disabled={i === cats.length - 1} aria-label="Žemyn" onClick={() => call("categoryMove", { id: c.id, dir: 1 })}><Ic name="down" size={16} /></button>
-                        <button className="icon-btn" aria-label="Redaguoti" onClick={() => { setErr(""); setEdit({ ...c }); }}><Ic name="edit" size={16} /></button>
-                        <button
-                          className="icon-btn danger"
-                          aria-label="Šalinti"
-                          onClick={() => {
-                            const n = snap.items.filter((x) => x.categoryId === c.id).length;
-                            openModal({
-                              type: "confirm",
-                              title: "Ištrinti kategoriją?",
-                              text: n ? `Kategorijoje yra ${n} įrašų – jie bus ištrinti kartu su kategorija.` : "Kategorija bus ištrinta.",
-                              confirmLabel: "Ištrinti",
-                              danger: true,
-                              onConfirm: async () => { const r = await call("categoryDelete", { id: c.id }); r.ok ? toast("Kategorija ištrinta", "info") : toast(r.error || "Nepavyko", "err"); },
-                            });
-                          }}
-                        >
-                          <Ic name="trash" size={16} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="space-y-4">
-        <div className="panel p-4">
-          <h3 className="mb-2 font-extrabold">Numatyti matavimo vienetai</h3>
-          <div className="flex flex-wrap gap-2">
-            {units.map((u) => (
-              <span key={u} className="badge b-info !text-sm">{u}
-                <button className="ml-1 opacity-70 hover:opacity-100" aria-label={`Šalinti ${u}`} onClick={() => units.length > 1 && saveUnits(units.filter((x) => x !== u))}>×</button>
-              </span>
-            ))}
-          </div>
-          <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = unit.trim(); if (v && !units.includes(v)) saveUnits([...units, v]); setUnit(""); }}>
-            <input className="input" placeholder="Naujas vienetas" value={unit} maxLength={12} onChange={(e) => setUnit(e.target.value)} />
-            <button className="btn btn-primary">Pridėti</button>
-          </form>
-        </div>
-        <div className="panel p-4 text-sm">
-          <h3 className="mb-2 font-extrabold">Prekių atvaizdavimo tipai</h3>
-          <ul className="space-y-1 text-muted">
-            {Object.entries(DISPLAY_TYPES).map(([k, v]) => <li key={k}>• <b className="text-fg">{v}</b></li>)}
-          </ul>
-          <p className="mt-2 text-xs text-muted">Atvaizdavimo tipas (kaip rodoma) ir matavimo vienetas (kuo skaičiuojama) – atskiri nustatymai. Minimalų rezervą nustatysite kiekvienai prekei; numatytąjį galite nurodyti kategorijoje.</p>
+export default function Overview() {
+  const { snap, idx, me } = useApp();
+  const [q, setQ] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
+  const inp = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const iv = setInterval(() => setNow(new Date()), 30_000);
+    inp.current?.focus();
+    return () => clearInterval(iv);
+  }, []);
+
+  const results = useMemo(() => (snap && idx ? searchItems(snap, idx, q) : []), [snap, idx, q]);
+  const alerts = useMemo(() => (snap && idx ? listAlerts(snap, idx) : null), [snap, idx]);
+
+  if (!snap || !idx || !alerts) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-36" />
+        <Skeleton className="h-24" />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Skeleton className="h-72" /><Skeleton className="h-72" /><Skeleton className="h-72" />
         </div>
       </div>
-
-      {edit && (
-        <Modal
-          title={edit.id ? "Redaguoti kategoriją" : "Nauja kategorija"}
-          wide
-          onClose={() => setEdit(null)}
-          footer={<><button className="btn btn-ghost" onClick={() => setEdit(null)}>Atšaukti</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy && <span className="spinner" />} Išsaugoti</button></>}
-        >
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Pavadinimas"><input className="input" autoFocus value={edit.name ?? ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-              <Field label="Pagrindinė skiltis">
-                <select className="input" value={edit.section} onChange={(e) => setEdit({ ...edit, section: e.target.value })}>
-                  {SECTIONS.map((s) => <option key={s.key} value={s.key}>{s.emoji} {s.label}</option>)}
-                </select>
-              </Field>
-            </div>
-            <Field label="Ikona">
-              <div className="flex flex-wrap gap-1.5">
-                {ICONS.map((i) => <button key={i} type="button" onClick={() => setEdit({ ...edit, icon: i })} className={`grid h-10 w-10 place-items-center rounded-xl border-2 text-xl ${edit.icon === i ? "border-[var(--accent)] bg-soft" : "border-line"}`}>{i}</button>)}
-              </div>
-            </Field>
-            <Field label="Spalva">
-              <div className="flex flex-wrap items-center gap-2">
-                {COLORS.map((c) => <button key={c} type="button" aria-label={c} onClick={() => setEdit({ ...edit, color: c })} className={`h-8 w-8 rounded-full border-2 ${edit.color === c ? "border-fg scale-110" : "border-transparent"}`} style={{ background: c }} />)}
-                <input type="color" value={edit.color ?? "#7c3aed"} onChange={(e) => setEdit({ ...edit, color: e.target.value })} className="h-8 w-10 cursor-pointer rounded" />
-              </div>
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Prekių atvaizdavimo tipas">
-                <select className="input" value={edit.displayType} onChange={(e) => setEdit({ ...edit, displayType: e.target.value })}>
-                  {Object.entries(DISPLAY_TYPES).filter(([k]) => k !== "photo_paper").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </Field>
-              <Field label="Likučių apskaitos tipas">
-                <select className="input" value={edit.trackingType} onChange={(e) => setEdit({ ...edit, trackingType: e.target.value })}>
-                  {Object.entries(TRACKING_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </Field>
-              <Field label="Numatytas matavimo vienetas">
-                <select className="input" value={edit.defaultUnit} onChange={(e) => setEdit({ ...edit, defaultUnit: e.target.value })}>
-                  {Array.from(new Set([...units, edit.defaultUnit ?? "vnt."])).map((u) => <option key={u}>{u}</option>)}
-                </select>
-              </Field>
-              <Field label="Numatytas min. rezervas"><input className="input" inputMode="decimal" value={String(edit.defaultMin ?? 0)} onChange={(e) => setEdit({ ...edit, defaultMin: e.target.value as unknown as number })} /></Field>
-            </div>
-            {err && <div role="alert" className="b-crit rounded-xl border px-3 py-2 text-sm font-medium">⚠️ {err}</div>}
-          </div>
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------ lab hours ------------------------------ */
-function Lab() {
-  const { snap, isAdmin, call, toast } = useApp();
-  const [hours, setHours] = useState<LabDay[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  if (!snap) return null;
-  const h = hours ?? snap.settings.labHours;
-  const upd = (i: number, p: Partial<LabDay>) => setHours(h.map((d, k) => (k === i ? { ...d, ...p } : d)));
-  async function save() {
-    setBusy(true);
-    const r = await call("settingsSave", { key: "labHours", value: h });
-    setBusy(false);
-    if (r.ok) { toast("Darbo laikas išsaugotas"); setHours(null); } else toast(r.error || "Nepavyko", "err");
+    );
   }
+
+  const g = greeting(now?.getHours() ?? 12);
+  const lab = now ? labStatus(snap.settings.labHours, now) : null;
+  const userName = (id: number | null) => snap.users.find((u) => u.id === id)?.name ?? "—";
+  const userEmoji = (id: number | null) => snap.users.find((u) => u.id === id)?.emoji ?? "👤";
+  const orderedItems = alerts.ordered;
+  // Apžvalgoje rodomos tik kritinės prekės, kurioms dar nėra aktyvaus užsakymo.
+  // Sandėlio kategorijų būsenos neliečiamos: ten prekė ir toliau lieka kritinė bei užsakyta.
+  const criticalItems = alerts.critical.filter((item) => !statusOf(item, idx).ordered);
+  const recentLogs = [...snap.log]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 10);
+
+  const categoryCards = SECTIONS.map((section) => {
+    const categories = snap.categories.filter((c) => c.section === section.key);
+    const categoryIds = new Set(categories.map((c) => c.id));
+    const low = criticalItems.filter((it) => categoryIds.has(it.categoryId)).length;
+    const orders = orderedItems.filter((it) => categoryIds.has(it.categoryId)).length;
+    return { ...section, low, orders };
+  }).filter((section) => section.low > 0 || section.orders > 0);
+
+  const activeOrders = snap.orders.filter((o) => o.status === "active");
+  const orderRows = [...activeOrders]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 10);
+
+  const todayKey = now
+    ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+    : "";
+  const todayLogs = snap.log.filter((log) => {
+    const date = new Date(log.createdAt);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    return key === todayKey;
+  });
+  const todayAdded = todayLogs.filter((log) => log.delta > 0).length;
+  const todayRemoved = todayLogs.filter((log) => log.delta < 0).length;
+
   return (
-    <div className="panel max-w-2xl p-5">
-      <h2 className="mb-1 text-lg font-extrabold">🕘 Laboratorijos darbo laikas</h2>
-      <p className="mb-3 text-sm text-muted">Rodomas apžvalgos puslapyje su animuota emoji.</p>
-      <div className="space-y-2">
-        {h.map((d, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-3 rounded-xl bg-surface2 px-3 py-2">
-            <div className="w-32 font-semibold">{DAY_NAMES[i]}</div>
-            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" disabled={!isAdmin} className="accent-[var(--accent)]" checked={d.closed} onChange={(e) => upd(i, { closed: e.target.checked })} /> Nedirbame</label>
-            {!d.closed && (
-              <div className="flex items-center gap-2">
-                <input type="time" disabled={!isAdmin} className="input !w-auto" value={d.open} onChange={(e) => e.target.value && upd(i, { open: e.target.value })} />
-                <span>–</span>
-                <input type="time" disabled={!isAdmin} className="input !w-auto" value={d.close} onChange={(e) => e.target.value && upd(i, { close: e.target.value })} />
+    <div className="space-y-6">
+      {/* Pasisveikinimas */}
+      <section
+        className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-xl sm:p-8"
+        style={{ background: "linear-gradient(125deg,var(--accent),var(--accent2))" }}
+      >
+        <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+        <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
+            <div className="text-xs font-bold uppercase tracking-[0.18em] opacity-80">
+              {now?.toLocaleDateString("lt-LT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            </div>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              {g.t}, {vocativeName(me.name)}! <Emo>{g.e}</Emo>
+            </h1>
+            {lab && (
+              <div className="mt-4 max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/10 px-3 py-2 text-sm font-semibold backdrop-blur">
+                  <span className={lab.open ? "animate-pulse" : "emo-bob"}>{lab.open ? "🟢" : "😴"}</span>
+                  {lab.open
+                    ? `Laboratorija dirbs dar ${remainingLabel(lab.remainingMinutes)}`
+                    : lab.remainingMinutes > 0
+                      ? `Laboratorija ilsisi dar ${remainingLabel(lab.remainingMinutes)}`
+                      : "Laboratorija ilsisi"}
+                </div>
+                <LabTimeline
+                  progress={lab.progress}
+                  open={lab.open}
+                />
               </div>
             )}
           </div>
-        ))}
+          <div className="grid w-full min-w-0 grid-cols-3 gap-2 sm:min-w-[330px] sm:w-auto">
+            <div className="rounded-2xl border border-white/30 bg-slate-950/15 px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_5px_16px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+              <div className="mb-1.5 flex items-center justify-between gap-1"><span className="text-lg">⚠️</span><span className="rounded-full border border-white/20 bg-white/15 px-1.5 py-0.5 text-[9px] font-bold">DĖMESIO</span></div>
+              <div className="text-3xl font-extrabold tabular-nums"><RollingNumber value={criticalItems.length} /></div>
+              <div className="mt-1 text-[10px] font-bold uppercase leading-tight tracking-wide opacity-90">Neužsakyta</div>
+            </div>
+            <div className="rounded-2xl border border-white/30 bg-slate-950/15 px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_5px_16px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+              <div className="mb-1.5 flex items-center justify-between gap-1"><span className="text-lg">🚚</span><span className="rounded-full border border-white/20 bg-white/15 px-1.5 py-0.5 text-[9px] font-bold">TIEKIAMA</span></div>
+              <div className="text-3xl font-extrabold tabular-nums"><RollingNumber value={activeOrders.length} /></div>
+              <div className="mt-1 text-[10px] font-bold uppercase leading-tight tracking-wide opacity-90">Atvyksta</div>
+            </div>
+            <div className="rounded-2xl border border-white/30 bg-slate-950/15 px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_5px_16px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+              <div className="mb-1.5 flex items-center justify-between gap-1"><span className="text-lg">🔄</span><span className="rounded-full border border-white/20 bg-white/15 px-1.5 py-0.5 text-[9px] font-bold">ŠIANDIEN</span></div>
+              <div className="flex items-baseline gap-1 text-xl font-extrabold tabular-nums">
+                <span className="text-emerald-100">+<RollingNumber value={todayAdded} /></span>
+                <span className="opacity-70">/</span>
+                <span className="text-rose-100">−<RollingNumber value={todayRemoved} /></span>
+              </div>
+              <div className="mt-1 text-[10px] font-bold uppercase leading-tight tracking-wide opacity-90">Pokyčiai</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Greita paieška */}
+      <section>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"><Ic name="search" size={22} /></span>
+          <input
+            ref={inp}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Ieškoti prekės pagal pavadinimą, kodą ar dydį…"
+            className="input !rounded-2xl !py-4 !pl-12 !text-base shadow-sm"
+            aria-label="Greita paieška"
+          />
+          {q && <button className="icon-btn absolute right-3 top-1/2 -translate-y-1/2" onClick={() => setQ("")} aria-label="Išvalyti"><Ic name="x" /></button>}
+        </div>
+        {q.trim() && (
+          <div className="panel mt-3 divide-y divide-line overflow-hidden">
+            {results.length === 0 && <div className="p-6 text-center text-muted">🔎 Nieko nerasta pagal „{q}“</div>}
+            {results.map((it) => {
+              const st = statusOf(it, idx);
+              const cat = idx.catById.get(it.categoryId)!;
+              return (
+                <Link key={it.id} href={`/item/${it.id}`} className={`flex flex-wrap items-center gap-3 px-4 py-3 transition hover:bg-surface2 ${st.unused ? "opacity-55 grayscale" : ""}`}>
+                  <span className="grid h-10 w-10 place-items-center rounded-xl text-xl" style={{ background: `color-mix(in oklab, ${cat.color} 18%, transparent)` }}><Emo>{cat.icon}</Emo></span>
+                  <div className="min-w-0 flex-1"><div className="truncate font-bold">{itemLabel(it, idx)}</div><div className="text-xs text-muted">{cat.name}{it.code ? ` · ${it.code}` : ""}</div></div>
+                  <div className="text-right"><div className="text-lg font-extrabold">{fmt(it.qty)} <span className="text-xs font-medium text-muted">{it.unit}</span></div><div className="text-[11px] text-muted">rezervas {fmt(it.minReserve)}</div></div>
+                  <StatusBadges st={st} size="sm" />
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Kategorijos: rodomos tik tos, kuriose yra įspėjimų arba aktyvių užsakymų */}
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-2">
+          <div><div className="text-xs font-bold uppercase tracking-widest text-muted">Sandėlio būklė</div><h2 className="mt-1 text-xl font-extrabold">Reikalauja dėmesio</h2></div>
+          <span className="text-xs text-muted">{categoryCards.length} aktualios skiltys</span>
+        </div>
+        {categoryCards.length === 0 ? (
+          <div className="panel flex items-center gap-3 p-5 text-sm font-medium text-ok"><span className="text-2xl">✅</span>Šiuo metu visose kategorijose likučiai pakankami ir nėra laukiamų užsakymų.</div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {categoryCards.map((section) => (
+              <Link
+                key={section.key}
+                href={section.href}
+                className="group relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface2)] p-4 text-[var(--fg)] shadow-sm transition hover:-translate-y-1 hover:shadow-md active:scale-[0.98]"
+              >
+                <div className="relative">
+                  <div className="text-4xl"><Emo>{section.emoji}</Emo></div>
+                  <p className="mt-3 text-base font-extrabold leading-tight">{section.label}</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {section.low > 0 && <span className="rounded-full px-2 py-1 text-[11px] font-extrabold" style={{ background: "var(--crit-bg)", color: "var(--crit-fg)" }}>⚠ {section.low} žemi</span>}
+                    {section.orders > 0 && <span className="rounded-full px-2 py-1 text-[11px] font-extrabold" style={{ background: "var(--ord-bg)", color: "var(--ord-fg)" }}>📦 {section.orders} užsakyta</span>}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Trys informaciniai stulpeliai */}
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <section className="panel min-w-0 p-4 sm:p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+            <span>⚠️</span> Neužsakyta
+            <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: "var(--crit-bg)", color: "var(--crit-fg)" }}>{criticalItems.length}</span>
+          </h2>
+          {criticalItems.length === 0 ? (
+            <p className="rounded-xl px-3 py-3 text-sm font-medium" style={{ background: "var(--ok-bg)", color: "var(--ok-fg)" }}>✅ Visų prekių likučiai pakankami.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {criticalItems.slice(0, 12).map((it) => {
+                const cat = idx.catById.get(it.categoryId);
+                return (
+                  <li key={it.id}>
+                    <Link href={`/item/${it.id}`} className="flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition hover:brightness-[0.98]" style={{ background: "color-mix(in srgb, var(--crit-bg) 48%, var(--surface))", borderColor: "color-mix(in srgb, var(--crit-fg) 22%, var(--line))" }}>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold">{itemLabel(it, idx)}</span>
+                        <span className="block truncate text-xs text-muted">{cat?.name ?? "Prekė"}</span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-base font-extrabold leading-none" style={{ color: "var(--crit-fg)" }}>{fmt(it.qty)} <span className="text-xs font-semibold">{it.unit}</span></span>
+                        <span className="text-[11px] font-semibold" style={{ color: "var(--ord-fg)" }}>min. {fmt(it.minReserve)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="panel min-w-0 p-4 sm:p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+            <span>🚚</span> Atvyksta
+            <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: "var(--ord-bg)", color: "var(--ord-fg)" }}>{activeOrders.length}</span>
+          </h2>
+          {orderRows.length === 0 ? (
+            <p className="rounded-xl px-3 py-3 text-sm font-medium" style={{ background: "var(--ok-bg)", color: "var(--ok-fg)" }}>✅ Šiuo metu nėra užsakytų medžiagų.</p>
+          ) : (
+            <ul className="space-y-2">
+              {orderRows.map((o) => {
+                const category = idx.catById.get(o.categoryId);
+                const item = o.itemId ? idx.byId.get(o.itemId) : undefined;
+                const href = item ? `/item/${item.id}` : category ? `/s/${category.section}` : "/orders";
+                const creator = userName(o.createdBy);
+                return (
+                  <li key={o.id}>
+                    <Link href={href} className="block rounded-xl border px-3 py-2.5 transition hover:brightness-[0.98]" style={{ background: "color-mix(in srgb, var(--ord-bg) 52%, var(--surface))", borderColor: "color-mix(in srgb, var(--ord-fg) 24%, var(--line))" }}>
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 text-sm font-bold leading-snug">{o.title || (item ? itemLabel(item, idx) : "Bendras užsakymas")}</span>
+                        <span className="shrink-0 text-sm font-extrabold" style={{ color: "var(--ord-fg)" }}>{o.qty != null ? `${fmt(o.qty)} ${item?.unit ?? ""}` : "Užsakyta"}</span>
+                      </span>
+                      {o.comment && <span className="mt-1.5 block rounded-lg border px-2.5 py-2 text-xs font-bold leading-relaxed" style={{ background: "color-mix(in srgb, var(--ord-bg) 38%, var(--surface))", borderColor: "color-mix(in srgb, var(--ord-fg) 28%, var(--line))", color: "var(--fg)" }}>💬 {o.comment}</span>}
+                      <span className="mt-1.5 block text-[11px] leading-relaxed text-muted">
+                        {category?.icon ?? "📦"} {category?.name ?? "Medžiaga"} · <Emo>{userEmoji(o.createdBy)}</Emo> {creator} · {fmtDateTime(o.createdAt)}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Link href="/orders" className="mt-3 inline-flex text-xs font-bold text-[var(--accent)] hover:underline">Visi užsakymai →</Link>
+        </section>
+
+        <section className="panel min-w-0 p-4 sm:p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-base font-extrabold"><span>🕒</span> Įvykiai</h2>
+          {recentLogs.length === 0 ? (
+            <p className="text-sm text-muted">Dar nėra veiksmų.</p>
+          ) : (
+            <ul className="space-y-2.5">
+              {recentLogs.map((log) => {
+                const item = idx.byId.get(log.itemId);
+                if (!item) return null;
+                const added = log.delta > 0;
+                return (
+                  <li key={log.id} className="flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition-colors" style={{ background: "color-mix(in srgb, #60a5fa 16%, var(--surface))", borderColor: "color-mix(in srgb, #60a5fa 32%, var(--line))" }}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{itemLabel(item, idx)}</span>
+                      <span className="mt-0.5 block text-[11px] leading-relaxed text-muted"><Emo>{userEmoji(log.userId)}</Emo> {userName(log.userId)} · {({ add: "papildė", take: "paėmė", adjust: "koregavo", delete: "pašalino", remove: "pašalino" } as Record<string, string>)[String(log.kind).toLowerCase()] ?? String(log.kind)} · {timeAgo(log.createdAt)}</span>
+                    </span>
+                    <span className="shrink-0 rounded-lg px-2 py-1 text-xs font-extrabold" style={log.delta > 0 ? { background: "var(--ok-bg)", color: "var(--ok-fg)" } : log.delta < 0 ? { background: "color-mix(in srgb, var(--crit-bg) 28%, var(--surface))", color: "var(--crit-fg)" } : { background: "var(--surface)", color: "var(--muted)" }}>
+                      {log.delta > 0 ? "+" : ""}{fmt(log.delta)} {item.unit}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
-      {isAdmin ? <button className="btn btn-primary mt-4" disabled={busy || !hours} onClick={save}>{busy && <span className="spinner" />} Išsaugoti</button> : <p className="mt-3 text-xs text-muted">Keisti gali tik administratorius.</p>}
     </div>
   );
 }
