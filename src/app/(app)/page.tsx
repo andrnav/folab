@@ -342,26 +342,68 @@ export default function Overview() {
       {/* Kategorijos: rodomos tik tos, kuriose yra įspėjimų arba aktyvių užsakymų */}
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-2">
-          <div><div className="text-xs font-bold uppercase tracking-widest text-muted">Sandėlio būklė</div><h2 className="mt-1 text-xl font-extrabold">Reikalauja dėmesio</h2></div>
+          <div><h2 className="text-xl font-extrabold">Reikalauja dėmesio</h2></div>
           <span className="text-xs text-muted">{categoryCards.length} aktualios skiltys</span>
         </div>
         {categoryCards.length === 0 ? (
           <div className="panel flex items-center gap-3 p-5 text-sm font-medium text-ok"><span className="text-2xl">✅</span>Šiuo metu visose kategorijose likučiai pakankami ir nėra laukiamų užsakymų.</div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {categoryCards.map((section) => (
               <Link
                 key={section.key}
                 href={section.href}
-                className="group relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface2)] p-4 text-[var(--fg)] shadow-sm transition hover:-translate-y-1 hover:shadow-md active:scale-[0.98]"
+                className="group relative isolate overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface2)] p-3 text-[var(--fg)] shadow-sm transition duration-200 hover:border-[var(--accent)] hover:shadow-md active:translate-y-0"
               >
-                <div className="relative">
-                  <div className="text-4xl"><Emo>{section.emoji}</Emo></div>
-                  <p className="mt-3 text-base font-extrabold leading-tight">{section.label}</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {section.low > 0 && <span className="rounded-full px-2 py-1 text-[11px] font-extrabold" style={{ background: "var(--crit-bg)", color: "var(--crit-fg)" }}>⚠ {section.low} žemi</span>}
-                    {section.orders > 0 && <span className="rounded-full px-2 py-1 text-[11px] font-extrabold" style={{ background: "var(--ord-bg)", color: "var(--ord-fg)" }}>📦 {section.orders} užsakyta</span>}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--accent)] via-[var(--accent2)] to-transparent opacity-80" />
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] text-2xl shadow-inner"
+                    aria-hidden="true"
+                  >
+                    <Emo>{section.emoji}</Emo>
                   </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-base font-extrabold leading-snug">{section.label}</p>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-1.5">
+                  {section.orders > 0 && (
+                    <div
+                      className="min-w-0 rounded-lg border px-2.5 py-2"
+                      style={{
+                        background: "color-mix(in srgb, var(--ord-bg) 58%, var(--surface))",
+                        borderColor: "color-mix(in srgb, var(--ord-fg) 24%, var(--line))",
+                      }}
+                    >
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "var(--ord-fg)" }}>
+                        <span aria-hidden="true">📦</span>
+                        <span>Užsakytos prekės</span>
+                      </div>
+                      <div className="mt-0.5 text-xl font-extrabold leading-none tabular-nums" style={{ color: "var(--ord-fg)" }}>
+                        {section.orders}
+                      </div>
+                    </div>
+                  )}
+
+                  {section.low > 0 && (
+                    <div
+                      className="min-w-0 rounded-lg border px-2.5 py-2"
+                      style={{
+                        background: "color-mix(in srgb, var(--crit-bg) 58%, var(--surface))",
+                        borderColor: "color-mix(in srgb, var(--crit-fg) 24%, var(--line))",
+                      }}
+                    >
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "var(--crit-fg)" }}>
+                        <span aria-hidden="true">⚠️</span>
+                        <span>Žemi likučiai</span>
+                      </div>
+                      <div className="mt-0.5 text-xl font-extrabold leading-none tabular-nums" style={{ color: "var(--crit-fg)" }}>
+                        {section.low}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </Link>
             ))}
