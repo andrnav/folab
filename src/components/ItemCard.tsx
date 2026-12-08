@@ -26,7 +26,7 @@ export function StatusBadges({ st, size = "md", showStock = true }: { st: Status
   if (st.unused) return <span className={`badge b-gray ${cls}`}>Nenaudojama</span>;
   return (
     <>
-      {st.critical ? <span className={`badge b-crit ${cls}`}>⚠ Kritinė</span> : showStock ? <span className={`badge b-ok ${cls}`}>● Sandėlyje</span> : null}
+      {st.critical ? <span className={`badge b-crit ${cls}`}>⚠ Žema</span> : showStock ? <span className={`badge b-ok ${cls}`}>● Sandėlyje</span> : null}
       {st.ordered && <span className={`badge b-ord ${cls}`}>🛒 Užsakyta</span>}
     </>
   );
@@ -304,7 +304,7 @@ export function ItemCard({ item, color, focusId }: { item: Item; color?: string;
   const header = (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="text-2xl font-extrabold leading-tight tracking-tight">{displayName}</h3>
           {item.code && (
             <button
@@ -313,10 +313,10 @@ export function ItemCard({ item, color, focusId }: { item: Item; color?: string;
               title={copiedCode ? "Kodas nukopijuotas" : "Nukopijuoti prekės kodą"}
               aria-label={`Nukopijuoti prekės kodą ${item.code}`}
               aria-live="polite"
-              className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold transition-all duration-200 ${
+              className={`rounded-md border border-white/25 bg-white/15 px-1.5 py-0.5 font-mono text-xs font-semibold text-white/90 transition-all duration-200 ${
                 copiedCode
                   ? "scale-105 bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/40"
-                  : "bg-surface2 text-muted hover:text-accent"
+                  : "bg-white/15 text-white/90 hover:bg-white/25 hover:text-white"
               }`}
             >
               {copiedCode ? "✓ Nukopijuota" : item.code}
