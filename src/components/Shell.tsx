@@ -114,10 +114,9 @@ export default function Shell({ children }: { children: ReactNode }) {
       {/* top bar */}
       <header className="no-print sticky top-0 z-40 flex items-center gap-3 border-b border-line bg-surface/75 px-4 py-3 backdrop-blur-xl sm:px-6">
         <button className="icon-btn lg:hidden" onClick={() => setOpen(true)} aria-label="Meniu"><Ic name="menu" size={22} /></button>
-        <div className="flex items-center gap-2 lg:hidden">
-          <span className="text-xl"><Emo>📸</Emo></span>
-          <span className="font-extrabold">FotoLab</span>
-        </div>
+        <Link href="/" className="font-extrabold lg:hidden" aria-label="Grįžti į apžvalgą">
+          Folab
+        </Link>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <div className="hidden min-w-0 items-center gap-2 sm:flex">
             <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-muted">Prisijungę</span>
