@@ -11,7 +11,7 @@ import type { Category, Item } from "@/lib/types";
 
 
 function PoremiaiColumns({ items }: { items: Item[] }) {
-  const { idx, openModal, openOrder } = useApp();
+  const { idx, isAdmin, openModal, openOrder, call, toast } = useApp();
   if (!idx) return null;
 
   const parsed = items.map((item) => {
@@ -39,14 +39,41 @@ function PoremiaiColumns({ items }: { items: Item[] }) {
             <span className="min-w-0 flex-1 truncate text-xl font-extrabold leading-tight tracking-tight" title={item.name}>
               {item.name.replace(/\\s*[x×х]\\s*/i, " × ")}
             </span>
-            <Link
-              href={`/item/${item.id}`}
-              className="icon-btn !h-7 !w-7 !min-h-7 shrink-0"
-              title="Atidaryti prekę"
-              aria-label={`Atidaryti ${item.name}`}
-            >
-              <Ic name="external-link" size={14} />
-            </Link>
+            {isAdmin && (
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  className="icon-btn !h-7 !w-7 !min-h-7"
+                  onClick={() => openModal({ type: "item", itemId: item.id })}
+                  title="Redaguoti prekę"
+                  aria-label={`Redaguoti ${item.name}`}
+                >
+                  <Ic name="edit" size={14} />
+                </button>
+                {!idx.catById.get(item.categoryId)?.locked && (
+                  <button
+                    type="button"
+                    className="icon-btn danger !h-7 !w-7 !min-h-7"
+                    onClick={() => openModal({
+                      type: "confirm",
+                      title: "Ištrinti prekę?",
+                      text: `„${item.name}“ ir visi susiję duomenys (variantai, užsakymai) bus negrįžtamai ištrinti.`,
+                      confirmLabel: "Ištrinti",
+                      danger: true,
+                      onConfirm: async () => {
+                        const result = await call("itemDelete", { id: item.id });
+                        if (result.ok) toast("Ištrinta", "info");
+                        else toast(result.error || "Nepavyko ištrinti", "err");
+                      },
+                    })}
+                    title="Ištrinti prekę"
+                    aria-label={`Ištrinti ${item.name}`}
+                  >
+                    <Ic name="trash" size={14} />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
