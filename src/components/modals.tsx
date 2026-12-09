@@ -80,9 +80,18 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
   const cat = item ? idx?.catById.get(item.categoryId) : undefined;
   // Tuščias laukas reiškia, kad naudotojas dar neįvedė naujo tikslaus likučio.
   const [amount, setAmount] = useState("");
+  const amountInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const opId = useRef(uid());
+
+  // Mobiliajame telefone neatidarome klaviatūros automatiškai.
+  // Platesniuose ekranuose išlaikomas ankstesnis automatinis fokusavimas.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) return;
+    amountInputRef.current?.focus();
+  }, []);
+
   if (!item || !cat || !idx) return null;
 
   const tracking = item.kind === "offcut" ? "whole" : cat.trackingType;
@@ -141,7 +150,7 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
           <input
             className="input !text-xl !font-bold"
             inputMode="decimal"
-            autoFocus
+            ref={amountInputRef}
             placeholder={fmt(item.qty)}
             value={amount}
             onChange={(e) => { setAmount(e.target.value); setErr(""); }}
