@@ -9,8 +9,8 @@ import "@fontsource/fira-sans/800.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FotoLab Sandėlis",
-  description: "Foto laboratorijos sandėlio valdymo sistema",
+  title: "FoLab likučiai",
+  description: "Folab laboratorijos sandėlio valdymo sistema",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#7c3aed" };
 
