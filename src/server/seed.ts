@@ -51,8 +51,8 @@ async function doSeed() {
     const existing = await tx.select({ id: users.id }).from(users).limit(1);
     if (existing.length) return;
 
-    const email = (process.env.SEED_ADMIN_EMAIL || "admin@fotolab.lt").toLowerCase();
-    const password = process.env.SEED_ADMIN_PASSWORD || "Fotolab2025!";
+    const email = (process.env.SEED_ADMIN_EMAIL).toLowerCase();
+    const password = process.env.SEED_ADMIN_PASSWORD;
     await tx.insert(users).values({
       email,
       name: "Administratorius",
