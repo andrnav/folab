@@ -304,7 +304,7 @@ export function ItemCard({ item, color, focusId }: { item: Item; color?: string;
   const header = (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="text-2xl font-extrabold leading-tight tracking-tight">{displayName}</h3>
           {item.code && (
             <button
