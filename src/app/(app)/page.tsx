@@ -502,13 +502,13 @@ export default function Overview() {
                       className="block h-full rounded-2xl border p-3.5"
                       style={{ background: "color-mix(in srgb, var(--crit-bg) 40%, var(--surface))", borderColor: "color-mix(in srgb, var(--crit-fg) 22%, var(--line))" }}
                     >
-                      <div className="flex items-start gap-3">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg" style={{ background: `color-mix(in oklab, ${cat?.color ?? "#94a3b8"} 22%, var(--surface))` }}>
-                          <Emo>{cat?.icon ?? "📦"}</Emo>
-                        </span>
+                      <div className="flex items-start gap-2">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold">{itemLabel(it, idx)}</span>
-                          <span className="block truncate text-xs text-muted">{cat?.name ?? "Prekė"}</span>
+                          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-xs text-muted">
+                            <span className="shrink-0 text-[11px] leading-none" aria-hidden="true"><Emo>{cat?.icon ?? "📦"}</Emo></span>
+                            <span className="truncate">{cat?.name ?? "Prekė"}</span>
+                          </span>
                         </span>
                         <span className="shrink-0 text-right text-lg font-extrabold leading-none" style={{ color: "var(--crit-fg)" }}>
                           {fmt(it.qty)} <span className="text-[11px] font-semibold">{it.unit}</span>
