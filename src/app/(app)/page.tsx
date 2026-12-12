@@ -602,7 +602,7 @@ export default function Overview() {
                 const dot = up ? "var(--ok-fg)" : down ? "var(--crit-fg)" : "var(--muted)";
                 return (
                   <li key={log.id} className="relative">
-                    <span className="absolute -left-[1.78rem] top-3 h-3 w-3 rounded-full border-2 border-[var(--surface)]" style={{ background: dot, boxShadow: `0 0 0 3px color-mix(in srgb, ${dot} 20%, transparent)` }} />
+                    <span className="absolute -left-[1.625rem] top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-[var(--surface)]" style={{ background: dot, boxShadow: `0 0 0 3px color-mix(in srgb, ${dot} 20%, transparent)` }} />
                     <div className="flex items-start justify-between gap-2 rounded-2xl bg-[var(--surface2)] px-3 py-2.5 text-sm">
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{itemLabel(item, idx)}</span>
