@@ -293,7 +293,7 @@ export default function Overview() {
 
   const recentLogs = [...snap.log]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 10);
+    .slice(0, 30);
 
   const categoryCards = SECTIONS.map((section) => {
     const categories = snap.categories.filter((c) => c.section === section.key);
@@ -306,7 +306,9 @@ export default function Overview() {
   const activeOrders = snap.orders.filter((o) => o.status === "active");
   const orderRows = [...activeOrders]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 10);
+    .slice(0, 15);
+  // Istorijos ilgis prisitaiko prie pagrindinių sąrašų: bent 10, daugiausia 30 įrašų.
+  const historyLimit = Math.max(10, Math.min(30, criticalItems.slice(0, 15).length + orderRows.length));
 
   const todayKey = now
     ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
@@ -433,242 +435,190 @@ export default function Overview() {
         )}
       </section>
 
-      {/* ── Pagrindinis turinys: kairė (veiksmai) + dešinė (eiga) ── */}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
-        {/* Kairė */}
-        <div className="min-w-0 space-y-6">
-          {/* Reikalauja dėmesio */}
-          <section>
-            <SectionTitle
-              icon="🎯"
-              title="Reikalauja dėmesio"
-              badge={`${categoryCards.length} skiltys`}
-              badgeTone="plain"
-            />
-            {categoryCards.length === 0 ? (
-              <div className="panel flex items-center gap-3 p-5 text-sm font-medium text-ok">
-                <span className="text-2xl">✅</span>Šiuo metu visose kategorijose likučiai pakankami ir nėra laukiamų užsakymų.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {categoryCards.map((section) => (
-                  <Link
-                    key={section.key}
-                    href={section.href}
-                    className="group panel relative isolate overflow-hidden p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)] hover:shadow-lg"
-                  >
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--accent)] via-[var(--accent2)] to-transparent opacity-80" />
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-[var(--line)] bg-[var(--surface2)] text-2xl" aria-hidden="true">
-                        <Emo>{section.emoji}</Emo>
-                      </div>
-                      <p className="min-w-0 flex-1 truncate text-base font-extrabold leading-snug">{section.label}</p>
-                      <span className="text-muted transition group-hover:translate-x-1 group-hover:text-[var(--accent)]"><Ic name="arrow" size={18} /></span>
-                    </div>
-                    <div className="mt-4 grid grid-cols-2 gap-2">
-                      {section.orders > 0 && (
-                        <div
-                          className="min-w-0 rounded-xl border px-3 py-2"
-                          style={{
-                            background: "color-mix(in srgb, var(--ord-bg) 58%, var(--surface))",
-                            borderColor: "color-mix(in srgb, var(--ord-fg) 24%, var(--line))",
-                          }}
-                        >
-                          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "var(--ord-fg)" }}>
-                            <span aria-hidden="true">📦</span><span className="truncate">Užsakyta</span>
-                          </div>
-                          <div className="mt-0.5 text-2xl font-extrabold leading-none tabular-nums" style={{ color: "var(--ord-fg)" }}>{section.orders}</div>
-                        </div>
-                      )}
-                      {section.low > 0 && (
-                        <div
-                          className="min-w-0 rounded-xl border px-3 py-2"
-                          style={{
-                            background: "color-mix(in srgb, var(--crit-bg) 58%, var(--surface))",
-                            borderColor: "color-mix(in srgb, var(--crit-fg) 24%, var(--line))",
-                          }}
-                        >
-                          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "var(--crit-fg)" }}>
-                            <span aria-hidden="true">⚠️</span><span className="truncate">Žemi likučiai</span>
-                          </div>
-                          <div className="mt-0.5 text-2xl font-extrabold leading-none tabular-nums" style={{ color: "var(--crit-fg)" }}>{section.low}</div>
-                        </div>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Neužsakyta */}
-          <section className="panel p-4 sm:p-6">
-            <SectionTitle icon="⚠️" title="Neužsakyta" badge={criticalItems.length} badgeTone="crit" />
-            {criticalItems.length === 0 ? (
-              <p className="rounded-xl px-4 py-3 text-sm font-medium" style={{ background: "var(--ok-bg)", color: "var(--ok-fg)" }}>
-                ✅ Visų prekių likučiai pakankami.
-              </p>
-            ) : (
-              <ul className="grid gap-2.5 sm:grid-cols-2">
-                {criticalItems.slice(0, 12).map((it) => {
-                  const cat = idx.catById.get(it.categoryId);
-                  const shortage = Math.max(0, it.minReserve - it.qty);
-                  return (
-                    <li key={it.id}>
-                      <Link
-                        href={`/item/${it.id}`}
-                        className="block h-full rounded-2xl border p-3.5 transition hover:-translate-y-0.5 hover:shadow-md"
-                        style={{
-                          background: "color-mix(in srgb, var(--crit-bg) 40%, var(--surface))",
-                          borderColor: "color-mix(in srgb, var(--crit-fg) 22%, var(--line))",
-                        }}
-                      >
-                        <div className="flex items-start gap-3">
-                          <span
-                            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg"
-                            style={{ background: `color-mix(in oklab, ${cat?.color ?? "#94a3b8"} 22%, var(--surface))` }}
-                          >
-                            <Emo>{cat?.icon ?? "📦"}</Emo>
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-bold">{itemLabel(it, idx)}</span>
-                            <span className="block truncate text-xs text-muted">{cat?.name ?? "Prekė"}</span>
-                          </span>
-                          <span className="shrink-0 text-right text-lg font-extrabold leading-none" style={{ color: "var(--crit-fg)" }}>
-                            {fmt(it.qty)} <span className="text-[11px] font-semibold">{it.unit}</span>
-                          </span>
-                        </div>
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--line)] pt-2.5 text-xs">
-                          <span className="text-muted">
-                            Min. kiekis: <strong className="text-[var(--fg)]">{fmt(it.minReserve)} {it.unit}</strong>
-                          </span>
-                          <span className="font-bold" style={{ color: "var(--crit-fg)" }}>
-                            Trūksta: {fmt(shortage)} {it.unit}
-                          </span>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        {/* Dešinė */}
-        <div className="min-w-0 space-y-6">
-          {/* Atvyksta */}
-          <section className="panel p-4 sm:p-5">
-            <SectionTitle
-              icon="🚚"
-              title="Atvyksta"
-              badge={activeOrders.length}
-              badgeTone="ord"
-              right={
-                <Link href="/orders" className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] hover:underline">
-                  Visi <Ic name="arrow" size={14} />
+      {/* Reikalauja dėmesio: per visą plotį virš trijų stulpelių */}
+        <section className="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:p-4">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--accent)] via-[var(--accent2)] to-transparent" />
+          <SectionTitle
+            icon="🎯"
+            title="Reikalauja dėmesio"
+            badge={`${categoryCards.length} skiltys`}
+            badgeTone="plain"
+          />
+          {categoryCards.length === 0 ? (
+            <div className="rounded-xl p-3 text-sm font-medium text-ok" style={{ background: "var(--ok-bg)" }}>
+              <span className="mr-2">✅</span>Šiuo metu visose kategorijose likučiai pakankami ir nėra laukiamų užsakymų.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+              {categoryCards.map((section) => (
+                <Link
+                  key={section.key}
+                  href={section.href}
+                  className="relative flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface2)] px-3 py-2.5"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="text-lg leading-none" aria-hidden="true"><Emo>{section.emoji}</Emo></span>
+                    <span className="truncate text-sm font-bold">{section.label}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {section.orders > 0 && (
+                      <span className="rounded-lg px-2 py-1 text-xs font-extrabold tabular-nums" style={{ background: "var(--ord-bg)", color: "var(--ord-fg)" }}>
+                        📦 {section.orders}
+                      </span>
+                    )}
+                    {section.low > 0 && (
+                      <span className="rounded-lg px-2 py-1 text-xs font-extrabold tabular-nums" style={{ background: "var(--crit-bg)", color: "var(--crit-fg)" }}>
+                        ⚠ {section.low}
+                      </span>
+                    )}
+                  </span>
                 </Link>
-              }
-            />
-            {orderRows.length === 0 ? (
-              <p className="rounded-xl px-3 py-3 text-sm font-medium" style={{ background: "var(--ok-bg)", color: "var(--ok-fg)" }}>
-                ✅ Šiuo metu nėra užsakytų medžiagų.
-              </p>
-            ) : (
-              <ul className="space-y-2.5">
-                {orderRows.map((o) => {
-                  const category = idx.catById.get(o.categoryId);
-                  const item = o.itemId ? idx.byId.get(o.itemId) : undefined;
-                  const href = item ? `/item/${item.id}` : category ? `/s/${category.section}` : "/orders";
-                  const creator = userName(o.createdBy);
-                  return (
-                    <li key={o.id}>
-                      <Link
-                        href={href}
-                        className="block rounded-2xl border p-3 transition hover:-translate-y-0.5 hover:shadow-md"
-                        style={{
-                          background: "color-mix(in srgb, var(--ord-bg) 45%, var(--surface))",
-                          borderColor: "color-mix(in srgb, var(--ord-fg) 24%, var(--line))",
-                        }}
-                      >
-                        <span className="flex items-start justify-between gap-2">
-                          <span className="min-w-0 text-sm font-bold leading-snug">
-                            {o.title || (item ? itemLabel(item, idx) : "Bendras užsakymas")}
-                          </span>
-                          <span className="shrink-0 rounded-lg px-2 py-0.5 text-xs font-extrabold" style={{ background: "var(--ord-bg)", color: "var(--ord-fg)" }}>
-                            {o.qty != null ? `${fmt(o.qty)} ${item?.unit ?? ""}` : "Užsakyta"}
-                          </span>
-                        </span>
-                        {o.comment && (
-                          <span
-                            className="mt-2 block rounded-xl border px-2.5 py-2 text-xs font-semibold leading-relaxed"
-                            style={{
-                              background: "color-mix(in srgb, var(--ord-bg) 38%, var(--surface))",
-                              borderColor: "color-mix(in srgb, var(--ord-fg) 28%, var(--line))",
-                              color: "var(--fg)",
-                            }}
-                          >
-                            💬 {o.comment}
-                          </span>
-                        )}
-                        <span className="mt-2 block text-[11px] leading-relaxed text-muted">
-                          {category?.icon ?? "📦"} {category?.name ?? "Medžiaga"} · <Emo>{userEmoji(o.createdBy)}</Emo> {creator} ·{" "}
-                          {relativeEventTime(o.createdAt, now ?? new Date())}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+              ))}
+            </div>
+          )}
+        </section>
 
-          {/* Įvykiai – laiko juosta */}
-          <section className="panel p-4 sm:p-5">
-            <SectionTitle icon="🕒" title="Įvykiai" />
-            {recentLogs.length === 0 ? (
-              <p className="text-sm text-muted">Dar nėra veiksmų.</p>
-            ) : (
-              <ol className="relative ml-3 space-y-3 border-l-2 border-[var(--line)] pl-5">
-                {recentLogs.map((log) => {
-                  const item = idx.byId.get(log.itemId);
-                  if (!item) return null;
-                  const up = log.delta > 0;
-                  const down = log.delta < 0;
-                  const dot = up ? "var(--ok-fg)" : down ? "var(--crit-fg)" : "var(--muted)";
-                  return (
-                    <li key={log.id} className="relative">
-                      <span
-                        className="absolute -left-[1.78rem] top-3 h-3 w-3 rounded-full border-2 border-[var(--surface)]"
-                        style={{ background: dot, boxShadow: `0 0 0 3px color-mix(in srgb, ${dot} 20%, transparent)` }}
-                      />
-                      <div className="flex items-start justify-between gap-2 rounded-2xl bg-[var(--surface2)] px-3 py-2.5 text-sm">
-                        <span className="min-w-0">
-                          <span className="block truncate font-semibold">{itemLabel(item, idx)}</span>
-                          <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
-                            <Emo>{userEmoji(log.userId)}</Emo> {userName(log.userId)} · {relativeEventTime(log.createdAt, now ?? new Date())}
-                          </span>
+
+      {/* ── Pagrindinis turinys: neužsakyta, atvyksta, istorija ── */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(320px,0.9fr)] 2xl:gap-5">
+      <div className="min-w-0">
+        {/* Neužsakyta: kairysis vertikalus stulpelis */}
+        <section className="panel relative overflow-hidden p-4 sm:p-6">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ background: "linear-gradient(90deg, var(--crit-fg), color-mix(in srgb, var(--crit-fg) 45%, transparent), transparent)" }} />
+          <SectionTitle icon="⚠️" title="Neužsakyta" badge={criticalItems.length} badgeTone="crit" />
+          {criticalItems.length === 0 ? (
+            <p className="rounded-xl px-4 py-3 text-sm font-medium" style={{ background: "var(--ok-bg)", color: "var(--ok-fg)" }}>
+              ✅ Visų prekių likučiai pakankami.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {criticalItems.slice(0, 15).map((it) => {
+                const cat = idx.catById.get(it.categoryId);
+                const shortage = Math.max(0, it.minReserve - it.qty);
+                return (
+                  <li key={it.id}>
+                    <Link
+                      href={`/item/${it.id}`}
+                      className="block h-full rounded-2xl border p-3.5"
+                      style={{ background: "color-mix(in srgb, var(--crit-bg) 40%, var(--surface))", borderColor: "color-mix(in srgb, var(--crit-fg) 22%, var(--line))" }}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg" style={{ background: `color-mix(in oklab, ${cat?.color ?? "#94a3b8"} 22%, var(--surface))` }}>
+                          <Emo>{cat?.icon ?? "📦"}</Emo>
                         </span>
-                        <span
-                          className="shrink-0 rounded-lg px-2 py-1 text-xs font-extrabold tabular-nums"
-                          style={
-                            up
-                              ? { background: "var(--ok-bg)", color: "var(--ok-fg)" }
-                              : down
-                                ? { background: "color-mix(in srgb, var(--crit-bg) 60%, var(--surface))", color: "var(--crit-fg)" }
-                                : { background: "var(--surface)", color: "var(--muted)" }
-                          }
-                        >
-                          {up ? "+" : ""}{fmt(log.delta)} {item.unit}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold">{itemLabel(it, idx)}</span>
+                          <span className="block truncate text-xs text-muted">{cat?.name ?? "Prekė"}</span>
+                        </span>
+                        <span className="shrink-0 text-right text-lg font-extrabold leading-none" style={{ color: "var(--crit-fg)" }}>
+                          {fmt(it.qty)} <span className="text-[11px] font-semibold">{it.unit}</span>
                         </span>
                       </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </section>
-        </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--line)] pt-2.5 text-xs">
+                        <span className="text-muted">Min. kiekis: <strong className="text-[var(--fg)]">{fmt(it.minReserve)} {it.unit}</strong></span>
+                        <span className="font-bold" style={{ color: "var(--crit-fg)" }}>Trūksta: {fmt(shortage)} {it.unit}</span>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+      </div>
+
+      <div className="min-w-0">
+        {/* Atvyksta */}
+        <section className="panel relative overflow-hidden p-4 sm:p-5">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ background: "linear-gradient(90deg, var(--ord-fg), color-mix(in srgb, var(--ord-fg) 45%, transparent), transparent)" }} />
+          <SectionTitle
+            icon="🚚"
+            title="Atvyksta"
+            badge={activeOrders.length}
+            badgeTone="ord"
+          />
+          {orderRows.length === 0 ? (
+            <p className="rounded-xl px-3 py-3 text-sm font-medium" style={{ background: "var(--ok-bg)", color: "var(--ok-fg)" }}>
+              ✅ Šiuo metu nėra užsakytų medžiagų.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {orderRows.slice(0, 15).map((o) => {
+                const category = idx.catById.get(o.categoryId);
+                const item = o.itemId ? idx.byId.get(o.itemId) : undefined;
+                const href = item ? `/item/${item.id}` : category ? `/s/${category.section}` : "/orders";
+                const creator = userName(o.createdBy);
+                return (
+                  <li key={o.id}>
+                    <Link
+                      href={href}
+                      className="block h-full rounded-2xl border p-3"
+                      style={{ background: "color-mix(in srgb, var(--ord-bg) 45%, var(--surface))", borderColor: "color-mix(in srgb, var(--ord-fg) 24%, var(--line))" }}
+                    >
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 text-sm font-bold leading-snug">{o.title || (item ? itemLabel(item, idx) : "Bendras užsakymas")}</span>
+                        <span className="shrink-0 rounded-lg px-2 py-0.5 text-xs font-extrabold" style={{ background: "var(--ord-bg)", color: "var(--ord-fg)" }}>
+                          {o.qty != null ? `${fmt(o.qty)} ${item?.unit ?? ""}` : "Užsakyta"}
+                        </span>
+                      </span>
+                      {o.comment && (
+                        <span className="mt-2 block rounded-xl border px-2.5 py-2 text-xs font-semibold leading-relaxed" style={{ background: "color-mix(in srgb, var(--ord-bg) 38%, var(--surface))", borderColor: "color-mix(in srgb, var(--ord-fg) 28%, var(--line))", color: "var(--fg)" }}>
+                          💬 {o.comment}
+                        </span>
+                      )}
+                      <span className="mt-2 block text-[11px] leading-relaxed text-muted">
+                        {category?.icon ?? "📦"} {category?.name ?? "Medžiaga"} · <Emo>{userEmoji(o.createdBy)}</Emo> {creator} · {relativeEventTime(o.createdAt, now ?? new Date())}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="mt-4 flex justify-center border-t border-[var(--line)] pt-4">
+            <Link href="/orders" className="btn btn-soft inline-flex items-center justify-center">
+              Visos užsakytos medžiagos
+            </Link>
+          </div>
+        </section>
+
+      </div>
+
+      {/* Istorija: vientisas, pagal puslapio turinį prisitaikantis sąrašas */}
+      <aside className="min-w-0 h-full">
+        <section className="panel relative h-full overflow-hidden p-4 sm:p-5">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--accent)] via-[var(--accent2)] to-transparent" />
+          <SectionTitle icon="🕒" title="Istorija" badge={`${Math.min(recentLogs.length, historyLimit)} įrašų`} badgeTone="plain" />
+          {recentLogs.slice(0, historyLimit).length === 0 ? (
+            <p className="text-sm text-muted">Dar nėra veiksmų.</p>
+          ) : (
+            <ol className="relative ml-3 space-y-3 border-l-2 border-[var(--line)] pl-5">
+              {recentLogs.slice(0, historyLimit).map((log, index) => {
+                const item = idx.byId.get(log.itemId);
+                if (!item) return null;
+                const up = log.delta > 0;
+                const down = log.delta < 0;
+                const dot = up ? "var(--ok-fg)" : down ? "var(--crit-fg)" : "var(--muted)";
+                return (
+                  <li key={log.id} className="relative">
+                    <span className="absolute -left-[1.78rem] top-3 h-3 w-3 rounded-full border-2 border-[var(--surface)]" style={{ background: dot, boxShadow: `0 0 0 3px color-mix(in srgb, ${dot} 20%, transparent)` }} />
+                    <div className="flex items-start justify-between gap-2 rounded-2xl bg-[var(--surface2)] px-3 py-2.5 text-sm">
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{itemLabel(item, idx)}</span>
+                        <span className="mt-0.5 block text-[11px] leading-relaxed text-muted"><Emo>{userEmoji(log.userId)}</Emo> {userName(log.userId)} · {relativeEventTime(log.createdAt, now ?? new Date())}</span>
+                      </span>
+                      <span className="shrink-0 rounded-lg px-2 py-1 text-xs font-extrabold tabular-nums" style={up ? { background: "var(--ok-bg)", color: "var(--ok-fg)" } : down ? { background: "color-mix(in srgb, var(--crit-bg) 60%, var(--surface))", color: "var(--crit-fg)" } : { background: "var(--surface)", color: "var(--muted)" }}>
+                        {up ? "+" : ""}{fmt(log.delta)} {item.unit}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      </aside>
       </div>
     </div>
   );
