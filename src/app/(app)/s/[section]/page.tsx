@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/store";
-import { CardsSkeleton, Emo, Empty, Ic } from "@/components/ui";
+import { CardsSkeleton, Emo, Empty, Ic, Modal } from "@/components/ui";
 import { ItemCard, ItemTable } from "@/components/ItemCard";
 import { fmt, isAdjustable, isOrderable, PHOTO_WIDTHS, SECTIONS, statusOf, SURFACES } from "@/lib/calc";
 import type { Category, Item } from "@/lib/types";
@@ -150,8 +150,105 @@ function PoremiaiColumns({ items }: { items: Item[] }) {
   );
 }
 
+
+function PoremiaiBulkAdjust({ items, onClose }: { items: Item[]; onClose: () => void }) {
+  const { call, toast } = useApp();
+  const [values, setValues] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const changes = items.flatMap((item) => {
+    const raw = values[item.id]?.trim();
+    if (!raw) return [];
+    const next = Number(raw.replace(",", "."));
+    if (!Number.isFinite(next) || next < 0 || !Number.isInteger(next)) return [{ item, next, delta: 0, invalid: true }];
+    const delta = Math.round((next - item.qty) * 1000) / 1000;
+    return delta === 0 ? [] : [{ item, next, delta, invalid: false }];
+  });
+  const invalid = changes.some((change) => change.invalid);
+  const changed = changes.filter((change) => !change.invalid);
+
+  async function save() {
+    if (busy || invalid) return;
+    if (changed.length === 0) {
+      onClose();
+      return;
+    }
+    setBusy(true);
+    setError("");
+    for (const change of changed) {
+      const result = await call("adjust", {
+        id: change.item.id,
+        delta: change.delta,
+        opId: `bulk-${Date.now()}-${change.item.id}-${Math.random().toString(36).slice(2, 8)}`,
+      });
+      if (!result.ok) {
+        setError(`${change.item.name}: ${result.error || "Nepavyko išsaugoti"}. Kiti pakeitimai nebuvo atlikti.`);
+        setBusy(false);
+        return;
+      }
+    }
+    toast(`Atnaujinta ${changed.length} porėmių likučių`, "ok");
+    setBusy(false);
+    onClose();
+  }
+
+  return (
+    <Modal
+      title="Greitas porėmių likučių įvedimas"
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <button className="btn btn-ghost" onClick={onClose} disabled={busy}>Atšaukti</button>
+          <button className="btn btn-primary" onClick={save} disabled={busy || invalid}>
+            {busy && <span className="spinner" />} Išsaugoti {changed.length > 0 ? `(${changed.length})` : ""}
+          </button>
+        </>
+      }
+    >
+      <p className="mb-3 text-sm text-muted">
+        Įrašyk tik naujus galutinius likučius. Tušti laukai ir nepakeisti kiekiai bus praleisti.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {items.map((item) => {
+          const raw = values[item.id] ?? "";
+          const entered = raw.trim() !== "";
+          const parsed = entered ? Number(raw.replace(",", ".")) : item.qty;
+          const valid = !entered || (Number.isFinite(parsed) && parsed >= 0 && Number.isInteger(parsed));
+          const delta = entered && valid ? parsed - item.qty : 0;
+          return (
+            <label key={item.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface2 p-3">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold">{item.name}</span>
+                <span className="block text-xs text-muted">Dabar: {fmt(item.qty)} {item.unit}</span>
+              </span>
+              <span className="w-24 shrink-0">
+                <input
+                  className={`input !px-2 !py-2 text-right font-bold ${!valid ? "border-red-500" : ""}`}
+                  inputMode="numeric"
+                  placeholder={fmt(item.qty)}
+                  value={raw}
+                  onChange={(event) => setValues((current) => ({ ...current, [item.id]: event.target.value }))}
+                  aria-label={`Naujas ${item.name} likutis`}
+                />
+                <span className={`mt-1 block text-right text-xs font-bold ${!entered || !valid || delta === 0 ? "text-muted" : delta > 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                  {!entered || !valid || delta === 0 ? "—" : `${delta > 0 ? "+" : ""}${fmt(delta)} ${item.unit}`}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {invalid && <p className="mt-3 text-sm font-semibold text-rose-500">Porėmių kiekiai turi būti sveiki neneigiami skaičiai.</p>}
+      {error && <p role="alert" className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-500">{error}</p>}
+    </Modal>
+  );
+}
+
 function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
   const { idx, isAdmin, openModal, prefs, savePrefs } = useApp();
+  const [bulkOpen, setBulkOpen] = useState(false);
   const view = prefs.view ?? "cards";
   const sorted = useMemo(() => {
     if (!idx || cat.locked) return items;
@@ -183,6 +280,11 @@ function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
               <button className={`icon-btn !rounded-lg ${view === "table" ? "!bg-soft !text-accent" : ""}`} onClick={() => savePrefs({ view: "table" })} aria-label="Lentelė"><Ic name="table" size={16} /></button>
             </div>
           )}
+          {cat.section === "poremiai" && items.length > 0 && (
+            <button className="btn btn-soft btn-sm" onClick={() => setBulkOpen(true)}>
+              <Ic name="edit" size={15} /> Greitas likučių įvedimas
+            </button>
+          )}
           {isAdmin && !cat.locked && (
             <button className="btn btn-primary btn-sm" onClick={() => openModal({ type: "item", categoryId: cat.id })}><Ic name="plus" size={15} /> Prekė</button>
           )}
@@ -202,6 +304,7 @@ function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
           {sorted.map((it) => <ItemCard key={it.id} item={it} />)}
         </div>
       )}
+      {bulkOpen && cat.section === "poremiai" && <PoremiaiBulkAdjust items={sorted} onClose={() => setBulkOpen(false)} />}
     </section>
   );
 }

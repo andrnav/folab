@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 const P: Record<string, ReactNode> = {
   eye: (<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>),
@@ -50,27 +51,53 @@ export function Modal({
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    setMounted(true);
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", h);
-    const prev = document.body.style.overflow;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", h);
-      document.body.style.overflow = prev;
+      document.body.style.overflow = previousOverflow;
     };
   }, [onClose]);
-  return (
-    <div className="overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal-in panel flex max-h-[92vh] w-full flex-col !rounded-b-none sm:!rounded-b-[1.25rem] ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`} role="dialog" aria-modal>
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div
+      className="overlay fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto overscroll-contain bg-black/50 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`modal-in panel flex max-h-[92dvh] min-h-0 w-full shrink-0 flex-col overflow-hidden !rounded-2xl ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Uždaryti"><Ic name="x" /></button>
+          <button className="icon-btn" onClick={onClose} aria-label="Uždaryti">
+            <Ic name="x" />
+          </button>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          {children}
+        </div>
+        {footer && (
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">
+            {footer}
+          </div>
+        )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
