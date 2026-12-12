@@ -51,12 +51,22 @@ async function doSeed() {
     const existing = await tx.select({ id: users.id }).from(users).limit(1);
     if (existing.length) return;
 
-    const email = (process.env.SEED_ADMIN_EMAIL).toLowerCase();
-    const password = process.env.SEED_ADMIN_PASSWORD;
+    const seedAdminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+    const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD;
+
+    if (!seedAdminEmail) {
+      throw new Error("SEED_ADMIN_EMAIL privalomas. Nustatyk jį aplinkos kintamuosiuose prieš kuriant administratoriaus paskyrą.");
+    }
+
+    if (!seedAdminPassword) {
+      throw new Error("SEED_ADMIN_PASSWORD privalomas. Nustatyk jį aplinkos kintamuosiuose prieš kuriant administratoriaus paskyrą.");
+    }
+
+    const email = seedAdminEmail.toLowerCase();
     await tx.insert(users).values({
       email,
       name: "Administratorius",
-      passwordHash: hashPassword(password),
+      passwordHash: hashPassword(seedAdminPassword),
       role: "admin",
       emoji: "🧑‍🔬",
     });
