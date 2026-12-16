@@ -146,7 +146,7 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
       </div>
 
       <div className="mt-4">
-        <Field label={`Naujas tikslus kiekis (${item.unit})`} hint="Įrašykite galutinį likutį. Jei nieko neįvedate, galite naudoti greituosius mygtukus.">
+        <Field label={`Naujas tikslus kiekis (${item.unit})`}>
           <input
             className="input !text-xl !font-bold"
             inputMode="decimal"
@@ -157,7 +157,6 @@ function AdjustModal({ itemId, onClose }: { itemId: number; onClose: () => void 
             onKeyDown={(e) => e.key === "Enter" && submit()}
           />
         </Field>
-        <div className="mt-1 text-xs text-muted">Pilkai rodomas skaičius yra dabartinis likutis. Pradėjus rašyti, jis automatiškai pakeičiamas.</div>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
