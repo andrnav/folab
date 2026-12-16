@@ -43,7 +43,7 @@ html[data-mode="light"] {
   --muted: #64748b;
   --line: color-mix(in oklab, var(--accent) 10%, #e2e8f0);
   --soft: color-mix(in oklab, var(--accent) 12%, #ffffff);
-  --crit-bg: #fff1f2;
+  --crit-bg: #ffdce1;
   --crit-bd: #fda4af;
   --crit-fg: #be123c;
   --crit-glow: rgba(244, 63, 94, 0.45);
@@ -66,7 +66,7 @@ html[data-mode="dark"] {
   --muted: #9aa0bd;
   --line: color-mix(in oklab, var(--accent) 16%, #26263a);
   --soft: color-mix(in oklab, var(--accent) 22%, #14141f);
-  --crit-bg: #2b1119;
+  --crit-bg: #491723;
   --crit-bd: #9f1239;
   --crit-fg: #fda4af;
   --crit-glow: rgba(251, 113, 133, 0.5);
@@ -312,8 +312,6 @@ html[data-mode="dark"] .btn-soft {
 .icard.s-critical {
   --cbg: var(--crit-bg);
   --cbd: var(--crit-bd);
-  box-shadow: 0 0 0 1px var(--crit-bd), 0 0 30px -4px var(--crit-glow);
-  animation: glowPulse 3.2s ease-in-out infinite;
 }
 .icard.s-critical::before {
   background: linear-gradient(90deg, #f43f5e, #fb7185);
@@ -332,17 +330,12 @@ html[data-mode="dark"] .btn-soft {
   /* Kritinė ir jau užsakyta prekė: švelniai gelsvas fonas. */
   --cbg: color-mix(in oklab, #facc15 13%, var(--surface));
   --cbd: color-mix(in oklab, #eab308 58%, var(--line));
-  box-shadow: 0 0 0 2px var(--ord-bd), 0 0 30px -4px var(--crit-glow);
 }
 
 /* Tamsioje temoje gelsvą būseną sustipriname, kad ji vizualiai nenusileistų kritinei raudonai. */
 html[data-mode="dark"] .icard.s-both {
   --cbg: color-mix(in oklab, #eab308 27%, var(--surface));
   --cbd: color-mix(in oklab, #eab308 78%, var(--line));
-  box-shadow:
-    0 0 0 2px var(--ord-bd),
-    0 0 24px -5px rgba(234, 179, 8, 0.62),
-    0 0 30px -4px var(--crit-glow);
 }
 .icard.s-unused {
   --cbg: var(--unused-bg);
@@ -360,15 +353,6 @@ html[data-mode="dark"] .icard.s-both {
 .icard.focused {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-}
-@keyframes glowPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 1px var(--crit-bd), 0 0 22px -6px var(--crit-glow);
-  }
-  50% {
-    box-shadow: 0 0 0 1px var(--crit-bd), 0 0 36px -2px var(--crit-glow);
-  }
 }
 .qty-big {
   font-size: 3rem;
