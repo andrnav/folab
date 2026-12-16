@@ -26,7 +26,7 @@ export function StatusBadges({ st, size = "md", showStock = true }: { st: Status
   if (st.unused) return <span className={`badge b-gray ${cls}`}>Nenaudojama</span>;
   return (
     <>
-      {st.critical ? <span className={`badge b-crit ${cls}`}>⚠ Kritinė</span> : showStock ? <span className={`badge b-ok ${cls}`}>● Sandėlyje</span> : null}
+      {st.critical ? <span className={`badge b-crit ${cls}`}>⚠ Trūksta</span> : showStock ? <span className={`badge b-ok ${cls}`}>● Sandėlyje</span> : null}
       {st.ordered && <span className={`badge b-ord ${cls}`}>🛒 Užsakyta</span>}
     </>
   );
@@ -62,14 +62,55 @@ function useAdminActions(item: Item) {
   };
 }
 
-function AdminIcons({ item, show }: { item: Item; show: boolean }) {
+function AdminMenu({ item, show }: { item: Item; show: boolean }) {
   const a = useAdminActions(item);
-  if (!show) return null;
+  const closeMenu = (target: HTMLElement) => {
+    target.closest("details")?.removeAttribute("open");
+  };
+
   return (
-    <span className="flex items-center">
-      <button className="icon-btn" onClick={a.edit} title="Redaguoti" aria-label="Redaguoti"><Ic name="edit" size={16} /></button>
-      {a.canDelete && <button className="icon-btn danger" onClick={a.remove} title="Ištrinti" aria-label="Ištrinti"><Ic name="trash" size={16} /></button>}
-    </span>
+    <details className="relative z-20 ml-auto shrink-0">
+      <summary
+        className="!flex !h-9 !w-9 cursor-pointer list-none items-center justify-center rounded-lg border text-fg transition-colors hover:bg-surface2 [&::-webkit-details-marker]:hidden"
+        style={{ backgroundColor: "color-mix(in oklab, var(--surface) 35%, transparent)", borderColor: "color-mix(in oklab, var(--line) 65%, transparent)" }}
+        aria-label={`Prekės ${item.name} veiksmai`}
+        title="Daugiau veiksmų"
+      >
+        <span aria-hidden="true" className="flex flex-col items-center justify-center gap-[2px]">
+          <span className="block h-[3px] w-[3px] rounded-full bg-current" />
+          <span className="block h-[3px] w-[3px] rounded-full bg-current" />
+          <span className="block h-[3px] w-[3px] rounded-full bg-current" />
+        </span>
+      </summary>
+      <div className="absolute right-0 top-full z-50 mt-2 min-w-[190px] overflow-hidden rounded-xl border border-line bg-surface p-1.5 shadow-xl">
+        <Link
+          href={`/item/${item.id}`}
+          className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-fg hover:bg-surface2"
+        >
+          Atidaryti
+        </Link>
+        {show && (
+          <>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-surface2"
+              onClick={(event) => { closeMenu(event.currentTarget); a.edit(); }}
+            >
+              <Ic name="edit" size={15} /> Koreguoti
+            </button>
+            <button
+              type="button"
+              disabled={!a.canDelete}
+              title={!a.canDelete ? "Šios kategorijos prekių trinti negalima" : "Ištrinti prekę"}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-crit hover:bg-[var(--crit-bg)] disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={(event) => { closeMenu(event.currentTarget); a.remove(); }}
+            >
+              <Ic name="trash" size={15} /> Ištrinti
+            </button>
+          </>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -302,10 +343,10 @@ export function ItemCard({ item, color, focusId }: { item: Item; color?: string;
   };
 
   const header = (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex min-w-0 items-start gap-3">
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="text-2xl font-extrabold leading-tight tracking-tight">{displayName}</h3>
+        <h3 className="text-[1.7rem] font-extrabold leading-tight tracking-tight">{displayName}</h3>
+        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
           {item.code && (
             <button
               type="button"
@@ -313,24 +354,26 @@ export function ItemCard({ item, color, focusId }: { item: Item; color?: string;
               title={copiedCode ? "Kodas nukopijuotas" : "Nukopijuoti prekės kodą"}
               aria-label={`Nukopijuoti prekės kodą ${item.code}`}
               aria-live="polite"
-              className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold transition-all duration-200 ${
+              className={`inline-flex max-w-full items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 font-mono text-xs font-semibold transition-colors ${
                 copiedCode
-                  ? "scale-105 bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/40"
-                  : "bg-surface2 text-muted hover:text-accent"
+                  ? "border-emerald-500/50 text-emerald-500"
+                  : "text-muted hover:text-accent"
               }`}
+              style={{ backgroundColor: "transparent", borderColor: copiedCode ? undefined : "color-mix(in oklab, var(--muted) 55%, var(--line))" }}
             >
-              {copiedCode ? "✓ Nukopijuota" : item.code}
+              <span className="truncate">{item.code}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+              </svg>
             </button>
           )}
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <StatusBadges st={st} showStock={false} />
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            <StatusBadges st={st} showStock={false} />
+          </div>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Link href={`/item/${item.id}`} className="whitespace-nowrap text-xs font-semibold text-accent hover:underline">Atidaryti →</Link>
-        <AdminIcons item={item} show={isAdmin} />
-      </div>
+      <AdminMenu item={item} show={isAdmin} />
     </div>
   );
 
