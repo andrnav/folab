@@ -318,7 +318,7 @@ function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
                 ? `${fmt(entry.historyQtyAfter ?? entry.qtyAfter)} ${entry.historyUnit ?? entry.itemUnit}`
                 : `${entry.delta > 0 ? "+" : entry.delta < 0 ? "−" : ""}${fmt(Math.abs(entry.delta))} ${entry.itemUnit}`;
               return (
-                <span key={entry.id} className="stock-history-item inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs"
+                <span key={entry.id} className="stock-history-item inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-r border-line/80 pr-4 text-xs last:border-r-0 last:pr-0"
                   title={`${entry.itemName} · ${entry.userName || "Nežinomas darbuotojas"} · ${historyAgo(entry.createdAt)}`}>
                   <Ic name="clock" size={12} className="text-muted" />
                   <span className="text-muted">{historyAgo(entry.createdAt)}</span>
