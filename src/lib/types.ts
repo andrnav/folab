@@ -90,7 +90,17 @@ export type LogEntry = {
   kind: string;
   delta: number;
   qtyAfter: number;
+  historyQtyAfter: number;
+  historyUnit: string;
   createdAt: string;
+  categoryId: number;
+  itemName: string;
+  itemKind: Item["kind"];
+  itemUnit: string;
+  categoryDisplayType: string;
+  categorySection: string;
+  userName: string | null;
+  userEmoji: string | null;
 };
 
 export type Snapshot = {

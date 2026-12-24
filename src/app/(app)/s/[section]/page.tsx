@@ -247,7 +247,7 @@ function PoremiaiBulkAdjust({ items, onClose }: { items: Item[]; onClose: () => 
 }
 
 function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
-  const { idx, isAdmin, openModal, prefs, savePrefs } = useApp();
+  const { idx, isAdmin, openModal, prefs, savePrefs, snap } = useApp();
   const [bulkOpen, setBulkOpen] = useState(false);
   const view = prefs.view ?? "cards";
   const sorted = useMemo(() => {
@@ -258,14 +258,27 @@ function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
     return [...act, ...un]; // unused items always at the bottom
   }, [items, idx, cat.locked]);
   const compact = cat.displayType === "compact";
+  const [historyNow, setHistoryNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setHistoryNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const categoryLogs = (snap?.log ?? [])
+    .filter((entry) => entry.categoryId === cat.id && ["add", "take", "set", "receive"].includes(entry.kind))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5);
+  const historyAgo = (value: string) => {
+    const minutes = Math.max(0, Math.floor((historyNow - new Date(value).getTime()) / 60000));
+    if (minutes < 60) return `${minutes} min.`;
+    if (minutes < 1440) return `${Math.floor(minutes / 60)} val.`;
+    return `${Math.floor(minutes / 1440)} d.`;
+  };
 
   return (
-    <section className="space-y-3">
+    <section className={cat.displayType === "photo_paper" ? "space-y-3" : "space-y-3 rounded-2xl border border-line bg-surface/55 p-3 shadow-sm sm:p-4"}>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="hoverable grid h-11 w-11 place-items-center rounded-2xl text-2xl" style={{ background: `color-mix(in oklab, ${cat.color} 20%, transparent)` }}><Emo>{cat.icon}</Emo></span>
         <div>
           <h2 className="text-2xl font-extrabold leading-tight">{cat.name}</h2>
-          <div className="text-xs text-muted">{items.length} pozicijų{cat.locked ? " · fiksuota struktūra" : ""}</div>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {!compact && !cat.locked && (
@@ -290,6 +303,40 @@ function CategoryBlock({ cat, items }: { cat: Category; items: Item[] }) {
           )}
         </div>
       </div>
+
+      {categoryLogs.length > 0 && (
+        <div className="hidden min-w-0 items-center gap-3 rounded-xl border border-line bg-surface/70 px-3 py-2.5 lg:flex shadow-sm">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-muted">
+            <Ic name="history" size={15} />
+            <span>Istorija</span>
+          </div>
+          <div className="stock-history flex min-w-0 flex-1 items-center gap-4 overflow-hidden">
+            {categoryLogs.map((entry) => {
+              const isRollOrSheet = entry.itemKind === "roll" || entry.itemKind === "offcut" || entry.categoryDisplayType === "rolls" || entry.categoryDisplayType === "variants" || entry.categorySection === "poremiai";
+              const isReceived = entry.kind === "receive";
+              const amount = isRollOrSheet
+                ? `${fmt(entry.historyQtyAfter ?? entry.qtyAfter)} ${entry.historyUnit ?? entry.itemUnit}`
+                : `${entry.delta > 0 ? "+" : entry.delta < 0 ? "−" : ""}${fmt(Math.abs(entry.delta))} ${entry.itemUnit}`;
+              return (
+                <span key={entry.id} className="stock-history-item inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs"
+                  title={`${entry.itemName} · ${entry.userName || "Nežinomas darbuotojas"} · ${historyAgo(entry.createdAt)}`}>
+                  <Ic name="clock" size={12} className="text-muted" />
+                  <span className="text-muted">{historyAgo(entry.createdAt)}</span>
+                  <span className="text-base leading-none" title={entry.userName || "Darbuotojas"}>{entry.userEmoji || "👤"}</span>
+                  <span className="max-w-32 truncate font-medium">{entry.itemName}</span>
+                  {isReceived ? (
+                    <b className="tabular-nums text-amber-500">Gauta {`+${fmt(Math.abs(entry.delta))} ${entry.itemUnit}`}</b>
+                  ) : isRollOrSheet ? (
+                    <><Ic name="refresh-cw" size={12} className="text-muted" /><b className="tabular-nums">{amount}</b></>
+                  ) : (
+                    <b className={`tabular-nums ${entry.delta > 0 ? "text-emerald-500" : entry.delta < 0 ? "text-rose-500" : "text-muted"}`}>{amount}</b>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <Empty emoji="🫥" title="Čia dar nėra prekių" text={isAdmin ? "Spauskite „+ Prekė“, kad pridėtumėte pirmą." : "Prekes prideda administratorius."} />

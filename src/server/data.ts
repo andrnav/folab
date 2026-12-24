@@ -43,9 +43,45 @@ export async function getSnapshot(me: SessionUser): Promise<Snapshot> {
       .limit(400),
     db.select().from(users).orderBy(users.id),
     db.select().from(settings),
-    db.select().from(stockLog).orderBy(desc(stockLog.id)).limit(12),
+    db.select().from(stockLog).orderBy(desc(stockLog.id)).limit(500),
   ]);
   const sm = new Map(sets.map((s) => [s.key, s.value]));
+  // Reconstruct the aggregate parent balance at each child-roll/offcut event.
+  // Current child balances are rolled back by newer stock-log deltas, so history
+  // shows the total material balance at that moment, not one roll's percentage.
+  const itemById = new Map(its.map((item) => [item.id, item]));
+  const childrenByParent = new Map<number, typeof its>();
+  for (const item of its) {
+    if (item.parentId) {
+      const children = childrenByParent.get(item.parentId) ?? [];
+      children.push(item);
+      childrenByParent.set(item.parentId, children);
+    }
+  }
+  const currentParentTotals = new Map<number, number>();
+  for (const [parentId, children] of childrenByParent) {
+    const parent = itemById.get(parentId);
+    if (!parent) continue;
+    const category = cats.find((c) => c.id === parent.categoryId);
+    const total = category?.displayType === "rolls"
+      ? children.reduce((sum, child) => sum + child.qty / 100, 0)
+      : children.reduce((sum, child) => sum + child.qty, 0);
+    currentParentTotals.set(parentId, total);
+  }
+  const newerChildDelta = new Map<number, number>();
+  const aggregateAfterByLogId = new Map<number, number>();
+  for (const entry of log) {
+    const child = itemById.get(entry.itemId);
+    if (!child?.parentId || (child.kind !== "roll" && child.kind !== "offcut")) continue;
+    const parent = itemById.get(child.parentId);
+    if (!parent) continue;
+    const category = cats.find((c) => c.id === parent.categoryId);
+    const isRollCategory = category?.displayType === "rolls";
+    const totalNow = currentParentTotals.get(parent.id) ?? parent.qty;
+    aggregateAfterByLogId.set(entry.id, totalNow - (newerChildDelta.get(parent.id) ?? 0));
+    const deltaInParentUnits = isRollCategory ? entry.delta / 100 : entry.delta;
+    newerChildDelta.set(parent.id, (newerChildDelta.get(parent.id) ?? 0) + deltaInParentUnits);
+  }
   const isAdmin = me.role === "admin";
   return {
     rev,
@@ -67,7 +103,27 @@ export async function getSnapshot(me: SessionUser): Promise<Snapshot> {
       emoji: u.emoji,
       lastSeen: u.lastSeen ? u.lastSeen.toISOString() : null,
     })),
-    log: log.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() })),
+    log: log.flatMap((l) => {
+      const item = its.find((i) => i.id === l.itemId);
+      if (!item) return [];
+      const user = usrs.find((u) => u.id === l.userId);
+      return [{
+        ...l,
+        createdAt: l.createdAt.toISOString(),
+        categoryId: item.categoryId,
+        itemName: item.name,
+        itemKind: item.kind,
+        itemUnit: item.unit,
+        categoryDisplayType: cats.find((c) => c.id === item.categoryId)?.displayType ?? "standard",
+        categorySection: cats.find((c) => c.id === item.categoryId)?.section ?? "",
+        historyQtyAfter: currentParentTotals.has(item.id)
+          ? currentParentTotals.get(item.id)!
+          : aggregateAfterByLogId.get(l.id) ?? l.qtyAfter,
+        historyUnit: item.unit,
+        userName: user?.name ?? null,
+        userEmoji: user?.emoji ?? null,
+      }];
+    }),
     settings: {
       units: (sm.get("units") as string[] | undefined) ?? DEFAULT_UNITS,
       labHours: (sm.get("labHours") as LabDay[] | undefined) ?? DEFAULT_LAB_HOURS,
