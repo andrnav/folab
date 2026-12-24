@@ -2,7 +2,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appMeta, categories, items, orders, settings, stockLog, users } from "@/db/schema";
 import type { SessionUser } from "./auth";
-import type { LabDay, Snapshot } from "@/lib/types";
+import type { Item, LabDay, Snapshot } from "@/lib/types";
 import { DEFAULT_UNITS } from "@/lib/calc";
 
 export const DEFAULT_LAB_HOURS: LabDay[] = [
@@ -112,7 +112,7 @@ export async function getSnapshot(me: SessionUser): Promise<Snapshot> {
         createdAt: l.createdAt.toISOString(),
         categoryId: item.categoryId,
         itemName: item.name,
-        itemKind: item.kind,
+        itemKind: item.kind as Item["kind"],
         itemUnit: item.unit,
         categoryDisplayType: cats.find((c) => c.id === item.categoryId)?.displayType ?? "standard",
         categorySection: cats.find((c) => c.id === item.categoryId)?.section ?? "",
